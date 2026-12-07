@@ -1,0 +1,96 @@
+package org.example.cafeyoficio.modelo;
+
+public abstract class ReservaServicio implements  Tarifable{
+    protected String codigoReserva, franjaHoraria;
+    protected int duracionBloques, cantidadAcompanantes;
+    protected EstadoReserva estado;
+
+
+        // Constructor
+        public ReservaServicio(String codigoReserva, String franjaHoraria,
+                               int duracionBloques, int cantidadAcompanantes) {
+            // El constructor lo arme a base de los setters para poder manejar los errores
+            // Para luego manejarlos afuera en el controller en el caso de que un dato este mal ingresado
+            setCodigoReserva(codigoReserva);
+            setFranjaHoraria(franjaHoraria);
+            setDuracionBloques(duracionBloques);
+            setCantidadAcompanantes(cantidadAcompanantes);
+
+            this.estado = EstadoReserva.SOLICITADA;
+        }
+
+        // Getters
+        public String getCodigoReserva() {
+            return codigoReserva;
+        }
+
+        public String getFranjaHoraria() {
+            return franjaHoraria;
+        }
+
+        public int getDuracionBloques() {
+            return duracionBloques;
+        }
+
+        public int getCantidadAcompanantes() {
+            return cantidadAcompanantes;
+        }
+
+        public EstadoReserva getEstado() {
+            return estado;
+        }
+
+        // Setters
+        public void setCodigoReserva(String codigoReserva) {
+            // La funcion matches permite verificar el formato de de una cadefa de texto
+            // Aqui un link donde lei como usarlo
+            // https://www-geeksforgeeks-org.translate.goog/java/string-matches-method-in-java-with-examples/?_x_tr_sl=en&_x_tr_tl=es&_x_tr_hl=es&_x_tr_pto=tc&_x_tr_hist=true
+            if (codigoReserva == null || !codigoReserva.matches("TC-\\d{4}")) {
+                throw new IllegalArgumentException(
+                        "El código debe tener el formato TC-0000."
+                );
+            }
+            this.codigoReserva = codigoReserva;
+        }
+
+        public void setFranjaHoraria(String franjaHoraria) {
+            if (franjaHoraria == null ||
+                    !(franjaHoraria.equalsIgnoreCase("mañana") ||
+                            franjaHoraria.equalsIgnoreCase("tarde") ||
+                            franjaHoraria.equalsIgnoreCase("noche"))) {
+
+                throw new IllegalArgumentException(
+                        "La franja horaria debe ser mañana, tarde o noche."
+                );
+            }
+            this.franjaHoraria = franjaHoraria;
+        }
+
+        public void setDuracionBloques(int duracionBloques) {
+            if (duracionBloques < 1 || duracionBloques > 6) {
+                throw new IllegalArgumentException(
+                        "La duración debe estar entre 1 y 6 bloques."
+                );
+            }
+            this.duracionBloques = duracionBloques;
+        }
+
+        public void setCantidadAcompanantes(int cantidadAcompanantes) {
+            if (cantidadAcompanantes < 1 || cantidadAcompanantes > 4) {
+                throw new IllegalArgumentException(
+                        "La cantidad de acompañantes debe estar entre 1 y 4."
+                );
+            }
+            this.cantidadAcompanantes = cantidadAcompanantes;
+        }
+
+
+    @Override
+    public abstract double calcularCosto();
+    @Override
+    public abstract void validarCondiciones();
+    @Override
+    public abstract String obtenerResumen();
+
+}
+
