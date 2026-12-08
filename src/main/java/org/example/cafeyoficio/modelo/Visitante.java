@@ -9,8 +9,9 @@ public class Visitante {
 
     //Contructor
     public Visitante(String rut, String nombreCompleto, String telefono){
-
-
+        setRut(rut);
+        setNombreCompleto(nombreCompleto);
+        setTelefono(telefono);
     }
 
     public String getRut() { return rut; }
