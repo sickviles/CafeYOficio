@@ -1,14 +1,96 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.lang.*?>
-<?import java.util.*?>
-<?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="CONTROLLER_NAME"
-            prefHeight="400.0" prefWidth="600.0" >
-
+<AnchorPane prefHeight="435.0" prefWidth="648.0" style="-fx-background-color: #42302D;" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.NuevaReservaControlador">
+   <children>
+      <Label layoutX="36.0" layoutY="134.0" text="Visitante registrado" textFill="#ea662c">
+         <font>
+            <Font name="Ramo de Rosas" size="15.0" />
+         </font></Label>
+      <ComboBox fx:id="cmbVisitante" layoutX="36.0" layoutY="152.0" prefHeight="26.0" prefWidth="162.0" promptText="Selecciona un visitante" />
+      <Label layoutX="35.0" layoutY="190.0" text="Duracion (Bloques de 30 mins)" textFill="#ea662c">
+         <font>
+            <Font name="Ramo de Rosas" size="15.0" />
+         </font></Label>
+      <Spinner fx:id="spnBloquesDuracion" layoutX="36.0" layoutY="212.0" prefHeight="26.0" prefWidth="71.0" />
+      <Label layoutX="36.0" layoutY="251.0" text="Cantidad Acompañantes" textFill="#ea662c">
+         <font>
+            <Font name="Ramo de Rosas" size="15.0" />
+         </font></Label>
+      <Spinner fx:id="spnCantAcompanantes" layoutX="36.0" layoutY="269.0" prefHeight="26.0" prefWidth="71.0" />
+      <Label layoutX="36.0" layoutY="303.0" text="Franja Horaria" textFill="#ea662c">
+         <font>
+            <Font name="Ramo de Rosas" size="15.0" />
+         </font></Label>
+      <ComboBox fx:id="cmbFranjaHoraria" layoutX="35.0" layoutY="321.0" prefHeight="26.0" prefWidth="162.0" />
+      <BorderPane prefHeight="39.0" prefWidth="634.0" style="-fx-background-color: #EA662C;">
+         <left>
+            <Label prefHeight="39.0" prefWidth="311.0" text="   Reserva de mesa" textFill="#efe3c4" BorderPane.alignment="CENTER">
+               <font>
+                  <Font name="Ramo de Rosas" size="30.0" />
+               </font></Label>
+         </left></BorderPane>
+      <AnchorPane fx:id="apMesaCafe" layoutX="250.0" layoutY="62.0" prefHeight="144.0" prefWidth="351.0" style="-fx-background-color: #EFE3C4; -fx-background-radius: 23; -fx-border-radius: 23;">
+         <children>
+            <Label layoutX="14.0" text="Mesa Café" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="22.0" />
+               </font></Label>
+            <ComboBox fx:id="cmbSector" layoutX="123.0" layoutY="48.0" prefHeight="26.0" prefWidth="162.0" />
+            <Spinner fx:id="spnCantDegustacion" layoutX="205.0" layoutY="104.0" prefHeight="7.0" prefWidth="55.0" />
+            <CheckBox fx:id="chkIncluyeDegustacion" layoutX="22.0" layoutY="106.0" mnemonicParsing="false" text="Incluir Degustacion" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></CheckBox>
+            <Label layoutX="35.0" layoutY="51.0" text="Sector" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></Label>
+            <Label layoutX="163.0" layoutY="80.0" text="Personas con degustacion" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></Label>
+         </children></AnchorPane>
+      <AnchorPane fx:id="apTallerCreativo" layoutX="250.0" layoutY="217.0" prefHeight="144.0" prefWidth="351.0" style="-fx-background-color: #EFE3C4; -fx-background-radius: 23; -fx-border-radius: 23;">
+         <children>
+            <Label layoutX="23.0" layoutY="6.0" text="Taller Creativo" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="22.0" />
+               </font></Label>
+            <Label layoutX="37.0" layoutY="41.0" text="Tematica" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></Label>
+            <ComboBox fx:id="cmbTematica" layoutX="130.0" layoutY="37.0" prefWidth="150.0" />
+            <Spinner fx:id="spnCantMateriales" layoutX="217.0" layoutY="91.0" prefHeight="18.0" prefWidth="62.0" />
+            <Label layoutX="37.0" layoutY="94.0" text="Cantidad materiales" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></Label>
+         </children></AnchorPane>
+      <ComboBox fx:id="cmbTipoReserva" layoutX="37.0" layoutY="92.0" prefHeight="26.0" prefWidth="162.0" />
+      <Label layoutX="37.0" layoutY="62.0" text="Tipo de reserva" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="18.0" />
+         </font>
+      </Label>
+      <Label fx:id="lblCostoAprox" layoutX="275.0" layoutY="373.0" prefHeight="30.0" prefWidth="301.0" text="Costo aproximado:" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="23.0" />
+         </font>
+      </Label>
+      <Button fx:id="btnRegistrar" layoutX="31.0" layoutY="369.0" mnemonicParsing="false" prefHeight="39.0" prefWidth="81.0" style="-fx-background-color: #EA662C;" text="REGISTRAR" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="13.0" />
+         </font>
+      </Button>
+      <Button fx:id="btnLimpiar" layoutX="128.0" layoutY="369.0" mnemonicParsing="false" prefHeight="39.0" prefWidth="81.0" style="-fx-background-color: #EA662C;" text="LIMPIAR" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="13.0" />
+         </font>
+      </Button>
+   </children>
 </AnchorPane>

@@ -4,18 +4,19 @@ public abstract class ReservaServicio implements  Tarifable{
     protected String codigoReserva, franjaHoraria;
     protected int duracionBloques, cantidadAcompanantes;
     protected EstadoReserva estado;
+    protected Visitante visitante;
 
 
         // Constructor
         public ReservaServicio(String codigoReserva, String franjaHoraria,
-                               int duracionBloques, int cantidadAcompanantes) {
+                               int duracionBloques, int cantidadAcompanantes, Visitante visitante) {
             // El constructor lo arme a base de los setters para poder manejar los errores
             // Para luego manejarlos afuera en el controller en el caso de que un dato este mal ingresado
             setCodigoReserva(codigoReserva);
             setFranjaHoraria(franjaHoraria);
             setDuracionBloques(duracionBloques);
             setCantidadAcompanantes(cantidadAcompanantes);
-
+            setVisitante(visitante);
             this.estado = EstadoReserva.SOLICITADA;
         }
 
@@ -83,6 +84,17 @@ public abstract class ReservaServicio implements  Tarifable{
             }
             this.cantidadAcompanantes = cantidadAcompanantes;
         }
+
+
+        //Se me olvido coloar el set del visitante para que quede asociado a la resrerva
+        public void setVisitante(Visitante visitante) {
+            if  (visitante == null) {
+                throw new IllegalArgumentException("Visitante no debe ser nulo.");
+            }
+            this.visitante = visitante;
+        }
+
+        public Visitante getVisitante(){ return visitante;}
 
 
     @Override

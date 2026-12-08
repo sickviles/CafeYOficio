@@ -15,13 +15,19 @@ public class MenuPrincipalControlador {
     @FXML
     private Button btnRegistrarVisitante, btnNuevaReserva, btnConsultarReservas;
 
+    public void initialize(){
+        btnRegistrarVisitante.setOnAction(evento -> { abirRegistrarVisitante(); });
+        btnConsultarReservas.setOnAction(evento -> { abirConsultarReservas(); });
+        btnNuevaReserva.setOnAction(evento -> { abirNuevaReserva(); });
+    }
+
     private void abirRegistrarVisitante() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/org/example/cafeyoficio/registrarVisitante.fxml"));
             Parent root = loader.load();
 
             Stage ventana = new Stage();
-            ventana.setTitle("Registrar Visitante");
+            ventana.setTitle("Nuevo Visitante");
             ventana.setScene(new Scene(root));
             ventana.show();
 
@@ -29,6 +35,7 @@ public class MenuPrincipalControlador {
             e.printStackTrace();
         }
     }
+
 
     private void abirNuevaReserva() {
         try {
@@ -60,9 +67,7 @@ public class MenuPrincipalControlador {
         }
     }
 
-    public void initialize(){
-        btnRegistrarVisitante.setOnAction(evento -> { abirRegistrarVisitante(); });
-        btnConsultarReservas.setOnAction(evento -> { abirConsultarReservas(); });
-        btnNuevaReserva.setOnAction(evento -> { abirNuevaReserva(); });
-    }
+
+
+
 }

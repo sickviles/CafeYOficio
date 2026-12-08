@@ -5,8 +5,8 @@ public class TallerCreativo extends ReservaServicio{
     private String tematica;
     private int cantidadKitsMateriales;
 
-    public TallerCreativo(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes, String tematica, int cantidadKitsMateriales) {
-        super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes);
+    public TallerCreativo(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes, String tematica, int cantidadKitsMateriales, Visitante visitante) {
+        super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes, visitante);
         setCantidadKitsMateriales(cantidadKitsMateriales);
         setTematica(tematica);
     }

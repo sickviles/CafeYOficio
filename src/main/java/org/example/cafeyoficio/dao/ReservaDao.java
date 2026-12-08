@@ -20,4 +20,46 @@ public class ReservaDao {
          */
         //AL FINAL DE ESTE METODO DEBE RETORNAR UNA LISTA CON LOS DATOS QUE ESTAN EN EL METODO DONDE SE CITA
     }
+
+    public void insertar(ReservaServicio reserva) throws  PersistenciaException{
+        //ESTE METODO DEBE registrar la reserva y su correspondiente relación con el visitante.
+        //LA CLASE DE RESERAVA TIENE IMCORPORADO DENTRO DE SUS DATOS UN VISITANTE DE CLASE VISITANTE.
+        //ASI QUE DE AHI SE PUEDE MANEJAR DIRECTAMENTE SITANDO SOLO RESERVA
+    }
+
+    public int contarReservasActivasPorTipo(String tipoDAO) throws PersistenciaException{
+        //Este metodo MANEJAR EL LIMITE PARA CADA TIPO DE RESERVA
+        //AQUI UN EJEMPLO:
+        /**
+         *     SELECT COUNT(*)
+         *     FROM T_RESERVA
+         *     WHERE TIPO_RESERVA = ?
+         *     AND ESTADO IN ('SOLICITADA', 'CONFIRMADA', 'EN_CURSO')
+         */
+
+        //ESTE METODO AL FINAL DEBE DE RETORNAR UN NUMERO ENTERO
+
+        return 0;
+    }
+
+    public String generarCodigoReserva() throws PersistenciaException{
+
+        //AQUI SE GENERA AUTOMATICAMENTE EL SIGUIENTE NUMERO CON EL FORMATO DE CODIGO
+        //ME RECOMENDO USAR ESTE SIGUENTE QUERY PARA PODER DAR FORMATO
+        /**
+         * SELECT
+         *     COALESCE(
+         *         MAX(CAST(SUBSTRING(CODIGO_RESERVA, 4) AS UNSIGNED)),
+         *         0
+         *     ) + 1 AS SIGUIENTE_NUMERO
+         * FROM T_RESERVA
+         * WHERE CODIGO_RESERVA REGEXP '^TC-[0-9]{4}$';
+         */
+        // este codigo moldea al siguente numero
+        // Si no te quedo claro esto lo estudie y te puedo decir como implementarlo
+        // Pero practicamente lo que hace es que lee el codigo de la base de datos: "TC-0002"
+        // Y registra al siguente numero con el adicional osea :"TC-0002"
+        //String codigo = String.format("TC-%04d", siguienteNumero);
+        return null;
+    }
 }

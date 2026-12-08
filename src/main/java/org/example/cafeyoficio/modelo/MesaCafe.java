@@ -13,8 +13,8 @@ public class MesaCafe extends ReservaServicio{
 
 
 
-    public MesaCafe(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes, String sector, Boolean incluyeDegustacion, int cantidadPersonasDegustacion) {
-        super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes);
+    public MesaCafe(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes, String sector, Boolean incluyeDegustacion, int cantidadPersonasDegustacion, Visitante visitante) {
+        super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes, visitante);
         setSector(sector);
         setIncluyeDegustacion(incluyeDegustacion);
         setCantidadPersonasDegustacion(cantidadPersonasDegustacion);
