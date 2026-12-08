@@ -89,8 +89,7 @@ public abstract class ReservaServicio implements  Tarifable{
     public abstract double calcularCosto();
     @Override
     public abstract void validarCondiciones();
-    @Override
-    public abstract String obtenerResumen();
+
 
 }
 
