@@ -5,17 +5,15 @@ import org.example.cafeyoficio.modelo.Visitante;
 
 import java.util.List;
 
-public class VisitanteDao{
+// tengo que hacerla interface para hacer las implementaciones
+public interface VisitanteDao{
 
 
     //Metodo del dao para obtener los datos, aqui hace falta una solicitud sql para mandarlo a la tabla de visitantes ingresados
     //Quary con select
-    public List<Visitante> obtenerTodos() throws PersistenciaException {
-        return null;
-    }
+
+    public List<Visitante> obtenerTodos() throws PersistenciaException;
 
     //Metodo para ingresar un visitante en la vase de datos. aqui manejas directamente con la clase con los metos getters
-    public void insertar(Visitante visitante) throws  PersistenciaException {
-        return;
-    }
+    public void insertar(Visitante visitante) throws  PersistenciaException;
 }
