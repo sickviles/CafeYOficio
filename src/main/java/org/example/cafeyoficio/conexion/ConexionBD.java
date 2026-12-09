@@ -1,4 +1,20 @@
 package org.example.cafeyoficio.conexion;
+ import java.sql.Connection;
+ import java.sql.SQLException;
+ import java.sql.DriverManager;
 
 public class ConexionBD {
+
+    private  static  String URL = "jdbc:mysql://localhost:3306/cafe_y_oficio";
+    private static final String USUARIO = "root";
+    private static final String CLAVE = "";
+
+    private ConexionBD(){
+
+    }
+
+    public static Connection obtenerConexion() throws SQLException {
+        return  DriverManager.getConnection(URL,USUARIO,CLAVE);
+    }
+
 }

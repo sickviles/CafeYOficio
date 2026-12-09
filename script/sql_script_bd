@@ -1,0 +1,40 @@
+
+
+DROP DATABASE IF EXISTS cafe_y_oficio; -- borrar para que no hayan conflictos
+CREATE DATABASE cafe_y_oficio CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
+USE cafe_y_oficio;
+
+CREATE TABLE visitante (
+    rut              VARCHAR(12)   NOT NULL,
+    nombre_completo  VARCHAR(120)  NOT NULL,
+    telefono         VARCHAR(9)    NOT NULL,
+    CONSTRAINT pk_visitante PRIMARY KEY (rut),
+    CONSTRAINT ck_visitante_telefono CHECK (telefono REGEXP '^[0-9]{9}$')
+);
+
+CREATE TABLE reserva (
+    codigo_reserva              VARCHAR(7)  NOT NULL,
+    rut_visitante               VARCHAR(12) NOT NULL,
+    tipo_reserva                VARCHAR(20) NOT NULL,
+    franja_horaria              VARCHAR(10) NOT NULL,
+    duracion_bloques            INT         NOT NULL,
+    cantidad_acompanantes       INT         NOT NULL,
+    estado                      VARCHAR(15) NOT NULL,
+    sector                      VARCHAR(15) NULL,
+    incluye_degustacion         BOOLEAN     NULL,
+    cant_personas_degus         INT         NULL,
+    tematica                    VARCHAR(15) NULL,
+    cantidad_kits_materiales    INT         NULL,
+
+    CONSTRAINT pk_reserva PRIMARY KEY (codigo_reserva),
+    CONSTRAINT fk_reserva_visitante FOREIGN KEY (rut_visitante)
+        REFERENCES visitante (rut),
+    CONSTRAINT ck_reserva_codigo CHECK (codigo_reserva REGEXP '^TC-[0-9]{4}$'),
+    CONSTRAINT ck_reserva_tipo CHECK (tipo_reserva IN ('MESA_CAFE', 'TALLER_CREATIVO')),
+    CONSTRAINT ck_reserva_franja CHECK (franja_horaria IN ('mañana', 'tarde', 'noche')),
+    CONSTRAINT ck_reserva_duracion CHECK (duracion_bloques BETWEEN 1 AND 6),
+    CONSTRAINT ck_reserva_acompanantes CHECK (cantidad_acompanantes BETWEEN 1 AND 4),
+    CONSTRAINT ck_estado_reserva CHECK (estado IN ('SOLICITADA', 'CONFIRMADA', 'EN_CURSO', 'COMPLETADA')),
+    CONSTRAINT ck_reserva_kits CHECK (cantidad_kits_materiales >= 1 AND cantidad_kits_materiales <= 4)
+
+);

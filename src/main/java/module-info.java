@@ -2,6 +2,7 @@ module org.example.cafeyoficio {
 
     requires javafx.controls;
     requires javafx.fxml;
+    requires java.sql;
 
     exports org.example.cafeyoficio;
 

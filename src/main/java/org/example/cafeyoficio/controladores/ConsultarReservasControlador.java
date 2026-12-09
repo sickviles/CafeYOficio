@@ -82,7 +82,8 @@ public class ConsultarReservasControlador {
         // atributos de reserva servicio
 
         colCodigo.setCellValueFactory(new PropertyValueFactory<>("codigoReserva"));
-        colTipo.setCellValueFactory(new PropertyValueFactory<>("franjaReserva"));
+        colFranja.setCellValueFactory(franja ->
+                new SimpleStringProperty(franja.getValue().getFranjaHoraria()));
 
         // columnas armadas
         colTipo.setCellValueFactory(tipo ->{
@@ -209,7 +210,6 @@ public class ConsultarReservasControlador {
         confirmacion.setTitle("Confirmar eliminar");
         confirmacion.setHeaderText("¿Desea eliminar la reserva?" + seleccionada.getCodigoReserva());
         confirmacion.setContentText("Visitante: " + seleccionada.getVisitante().getNombreCompleto());
-        confirmacion.showAndWait();
 
         Optional<ButtonType> resultado = confirmacion.showAndWait();
 
