@@ -5,11 +5,13 @@ import org.example.cafeyoficio.modelo.ReservaServicio;
 
 import java.util.List;
 
-public class ReservaDao {
+public interface ReservaDao {
 
     //AQUI DEBE DE IR UNA SOLICITUD QUE PIDA LAS RESERVAS ASOSCIADAS A CADA VISITANTE.
-    public List<ReservaServicio> obtenerPorVisitante(String rut) throws PersistenciaException {
-        return null;
+    public List<ReservaServicio> obtenerPorVisitante(String rut) throws PersistenciaException;
+
+    // NOTA ROMINA: doy por entendido a que se reiere que se obtiene las reservadas a un visitante con el rut
+
         //AL PRINCIPIO TIENES QUE CREAR UNA LISTA PARA DSP SEA RETORNADA.
 
         //UN EJEMPLO DE QUERY
@@ -19,15 +21,19 @@ public class ReservaDao {
          * WHERE FK_RUT_VISITANTE = ?;
          */
         //AL FINAL DE ESTE METODO DEBE RETORNAR UNA LISTA CON LOS DATOS QUE ESTAN EN EL METODO DONDE SE CITA
-    }
 
-    public void insertar(ReservaServicio reserva) throws  PersistenciaException{
+
+    public void insertar(ReservaServicio reserva) throws  PersistenciaException;
+
+    // NOTA ROMINA: doy por entendido que es regisrtrar una reserva con su visitante
         //ESTE METODO DEBE registrar la reserva y su correspondiente relación con el visitante.
         //LA CLASE DE RESERAVA TIENE IMCORPORADO DENTRO DE SUS DATOS UN VISITANTE DE CLASE VISITANTE.
         //ASI QUE DE AHI SE PUEDE MANEJAR DIRECTAMENTE SITANDO SOLO RESERVA
-    }
 
-    public int contarReservasActivasPorTipo(String tipoDAO) throws PersistenciaException{
+
+    public int contarReservasActivasPorTipo(String tipoDAO) throws PersistenciaException;
+
+    // NOTA ROMINA: doy por entendido que se trata de reservas activas existen para un tipo de reserva dado
         //Este metodo MANEJAR EL LIMITE PARA CADA TIPO DE RESERVA
         //AQUI UN EJEMPLO:
         /**
@@ -39,10 +45,8 @@ public class ReservaDao {
 
         //ESTE METODO AL FINAL DEBE DE RETORNAR UN NUMERO ENTERO
 
-        return 0;
-    }
 
-    public String generarCodigoReserva() throws PersistenciaException{
+    public String generarCodigoReserva() throws PersistenciaException;
 
         //AQUI SE GENERA AUTOMATICAMENTE EL SIGUIENTE NUMERO CON EL FORMATO DE CODIGO
         //ME RECOMENDO USAR ESTE SIGUENTE QUERY PARA PODER DAR FORMATO
@@ -60,6 +64,4 @@ public class ReservaDao {
         // Pero practicamente lo que hace es que lee el codigo de la base de datos: "TC-0002"
         // Y registra al siguente numero con el adicional osea :"TC-0002"
         //String codigo = String.format("TC-%04d", siguienteNumero);
-        return null;
-    }
 }
