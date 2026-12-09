@@ -7,10 +7,7 @@ import org.example.cafeyoficio.modelo.ReservaServicio;
 import org.example.cafeyoficio.modelo.TallerCreativo;
 import org.example.cafeyoficio.modelo.Visitante;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -80,8 +77,8 @@ public class reservaDAOimpl implements ReservaDao{
                                 rs.getInt("cantidad_kits_materiales"),
                                 visitante);
 
-                        listas.add(reserva);
                     }
+                    listas.add(reserva);
                 }
                 return listas;
             }
@@ -95,16 +92,118 @@ public class reservaDAOimpl implements ReservaDao{
     @Override
     public void insertar(ReservaServicio reserva) throws PersistenciaException {
 
+        // generar las consulta
+        String sql = "INSERT INTO reserva (codigo_reserva, rut_visitante, tipo_reserva, franja_horaria, "+
+                "duracion_bloques, cantidad_acompanantes, estado, sector, incluye_degustacion, " +
+                "cant_personas_degus, tematica, cantidad_kits_materiales)"+
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+        // Abrir conexion
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+            PreparedStatement ps = conexion.prepareStatement(sql)){
+
+            // cargar datos comunes
+            ps.setString(1, reserva.getCodigoReserva());
+            ps.setString(2, reserva.getVisitante().getRut());
+            // aun no cargo el 3 porque es tipo reserva
+            ps.setString(4, reserva.getFranjaHoraria());
+            ps.setInt(5, reserva.getDuracionBloques());
+            ps.setInt(6, reserva.getCantidadAcompanantes());
+            ps.setString(7, reserva.getEstado().name());
+
+            // dependiendo el tipo
+
+            if (reserva instanceof MesaCafe mesaCafe){
+
+                ps.setString(3, "MESA_CAFE");
+                ps.setString(8, mesaCafe.getSector());
+                ps.setBoolean(9, mesaCafe.isIncluyeDegustacion());
+                ps.setInt(10, mesaCafe.getCantidadPersonasDegustacion());
+
+                // atributos que quedan nulos
+                ps.setNull(11, Types.VARCHAR);
+                ps.setNull(12, Types.INTEGER);
+
+            } else if (reserva instanceof TallerCreativo tallerCreativo) {
+                ps.setString(3, "TALLER_CREATIVO");
+
+                // ATRIBUTOS NULL
+                ps.setNull(8, Types.VARCHAR);
+                ps.setNull(9, Types.BOOLEAN);
+                ps.setNull(10, Types.INTEGER);
+
+                ps.setString(11, tallerCreativo.getTematica());
+                ps.setInt(12, tallerCreativo.getCantidadKitsMateriales());
+
+            }
+
+            // ejecutar
+
+            ps.executeUpdate();
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al obtener por insertar: " + e.getMessage());
+        }
+
     }
 
+    // cuantas reservas activas hay
     @Override
     public int contarReservasActivasPorTipo(String tipoDAO) throws PersistenciaException {
-        return 0;
+        int total = 0;
+
+        // SELECT COUNT SIRVE PARA COBTAR CUANTAS FILAS CUMPLEN LA CONDICION
+        String sql = "SELECT COUNT (*) FROM reserva WHERE rut_visitante = ? "+
+                "AND estado IN ('SOLICITADA', 'CONFIRMADA', 'EN_CURSO')";
+
+        // ABRIR CONEXION
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conexion.prepareStatement(sql)){
+            // remplazar el ? por el dato
+            ps.setString(1, tipoDAO);
+
+            // ejecutar consulta
+            try (ResultSet rs = ps.executeQuery()){
+                if(rs.next()){
+                    total = rs.getInt(1); // leer columna 1
+                }
+            }
+
+            return total;
+
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al obtener por contar reservas: " + e.getMessage());
+        }
     }
 
     @Override
     public String generarCodigoReserva() throws PersistenciaException {
-        return "";
+
+        int siguienteNum = 1;
+        String sql = "SELECT MAX(CAST(SUBSTRING(CODIGO_RESERVA, 4) AS UNSIGNED))" +
+                " FROM reserva WHERE CODIGO_RESERVA REGEXP '^TC-[0-9]{4}$';";
+
+        // abrir conexion
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conexion.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()){
+
+            // verificar si existe algun registro, al num max le sumamos uno
+            if (rs.next()){
+                int ultimoNum = rs.getInt(1);
+                siguienteNum = ultimoNum + 1;
+            }
+
+            // dar el formato de 4 digitos
+            // String.format es para darle formato a un texto combinando palabras fijas con variables
+            return String.format("TC-%04d", siguienteNum);
+
+
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al obtener por generar codigo: " + e.getMessage());
+        }
     }
 
     private int obtener_tipo(ReservaServicio reserva){
