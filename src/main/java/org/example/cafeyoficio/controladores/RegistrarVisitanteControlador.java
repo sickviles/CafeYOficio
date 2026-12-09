@@ -37,7 +37,7 @@ public class RegistrarVisitanteControlador {
 
 
     public void initialize(){
-
+        // Conecto cada columna de la tabla con el atributo de Visitante (llama solo a los getters, ej: getRut)
         colNombreApellido.setCellValueFactory(
                 new PropertyValueFactory<>("nombreCompleto")
         );
@@ -56,6 +56,7 @@ public class RegistrarVisitanteControlador {
         listarVisitantes();
 
         tblVisitantes.getSelectionModel().selectedItemProperty().addListener(
+                // Detecta cuando hago clic en una fila de la tabla y carga los datos de ese visitante en los campos
                 (obs, anterior, actual) -> {
                     if (actual != null) {
                         mostrarEnFormulario(actual);
@@ -67,11 +68,12 @@ public class RegistrarVisitanteControlador {
 
     private void guardarVisitante() {
 
+        // Tomar los textos del TextField
         String nombreApellido = txtNombreApellido.getText();
         String rut = txtRut.getText();
         String telefono = txtTelefono.getText();
 
-
+        // Validar que no esten vacios
         if (nombreApellido.trim().isEmpty() || rut.trim().isEmpty() || telefono.trim().isEmpty()) {
             mostrarError("rellena todos los campos");
             return;

@@ -2,6 +2,7 @@ package org.example.cafeyoficio.modelo;
 
 public class TallerCreativo extends ReservaServicio{
 
+    // atributos
     private String tematica;
     private int cantidadKitsMateriales;
 
@@ -47,6 +48,7 @@ public class TallerCreativo extends ReservaServicio{
 
         // Validar temática
         if (tematica == null ||
+                // validar que solo acepte ceramica, reposteria e ilustracion IGNORANDO MAYUS
                 (!tematica.equalsIgnoreCase("ceramica") &&
                         !tematica.equalsIgnoreCase("reposteria") &&
                         !tematica.equalsIgnoreCase("ilustracion"))) {

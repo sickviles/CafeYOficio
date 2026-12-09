@@ -1,14 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.lang.*?>
-<?import java.util.*?>
-<?import javafx.scene.*?>
+<?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="org.example.cafeyoficio.controladores.ConsultarReservasControlador"
-            prefHeight="400.0" prefWidth="600.0">
+<VBox spacing="15.0" style="-fx-background-color: #42302D;" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.ConsultarReservasControlador">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
 
-</AnchorPane>
+    <!-- Encabezado -->
+    <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <Label text="Consulta y Gestión de Reservas - Café y Oficio" textFill="WHITE">
+            <font>
+                <Font name="System Bold" size="20.0" />
+            </font>
+        </Label>
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="btnVolver"  text="Volver al Menú" />
+    </HBox>
+
+    <!-- Barra de Filtros en Tiempo Real (RF3 + Variante I3) -->
+    <HBox alignment="CENTER_LEFT" spacing="15.0">
+        <Label text="Buscar (Código o RUT):" textFill="WHITE" />
+        <TextField fx:id="txtBuscar" prefWidth="220.0" promptText="Ej: TC-0001 o 12345678-9" />
+
+        <Label text="Filtrar por Tipo:" textFill="WHITE" />
+        <ComboBox fx:id="cmbFiltroTipo" prefWidth="180.0" />
+    </HBox>
+
+    <!-- Tabla de Reservas (RF2) -->
+    <TableView fx:id="tablaReservas" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colCodigo" prefWidth="100.0" text="Código" />
+            <TableColumn fx:id="colTipo" prefWidth="140.0" text="Tipo Servicio" />
+            <TableColumn fx:id="colVisitante" prefWidth="190.0" text="Visitante (RUT / Nombre)" />
+            <TableColumn fx:id="colFranja" prefWidth="100.0" text="Franja" />
+            <TableColumn fx:id="colDetalle" prefWidth="210.0" text="Detalle Servicio" />
+            <TableColumn fx:id="colEstado" prefWidth="110.0" text="Estado" />
+            <TableColumn fx:id="colCosto" prefWidth="110.0" text="Costo ($)" />
+        </columns>
+    </TableView>
+
+    <!-- Barra Inferior: Indicadores Permanentes (I4) y Botones de Acción (RF4, RF5, C6) -->
+    <HBox alignment="CENTER_LEFT" spacing="15.0">
+        <VBox spacing="3.0">
+            <Label fx:id="lblCantidad" style="-fx-font-weight: bold;" text="Reservas mostradas: 0" />
+            <Label fx:id="lblTotalCosto" style="-fx-font-weight: bold;" text="Total estimado: $0" />
+        </VBox>
+
+        <Region HBox.hgrow="ALWAYS" />
+
+        <Button fx:id="btnAvanzarEstado"  text="Avanzar Estado" />
+        <Button fx:id="btnEditar" text="Editar Seleccionada" />
+        <Button fx:id="btnEliminar" text="Eliminar" />
+    </HBox>
+</VBox>

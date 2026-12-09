@@ -16,6 +16,8 @@ public class MenuPrincipalControlador {
     private Button btnRegistrarVisitante, btnNuevaReserva, btnConsultarReservas;
 
     public void initialize(){
+
+        // vincular los botones a los eventos
         btnRegistrarVisitante.setOnAction(evento -> { abirRegistrarVisitante(); });
         btnConsultarReservas.setOnAction(evento -> { abirConsultarReservas(); });
         btnNuevaReserva.setOnAction(evento -> { abirNuevaReserva(); });
@@ -23,6 +25,8 @@ public class MenuPrincipalControlador {
 
     private void abirRegistrarVisitante() {
         try {
+
+            // preparar al cargador de interfaces a la ruta exacta
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/org/example/cafeyoficio/registrarVisitante.fxml"));
             Parent root = loader.load();
 

@@ -1,6 +1,8 @@
 package org.example.cafeyoficio.modelo;
 
 public abstract class ReservaServicio implements  Tarifable{
+
+    // atributos protected para que sean accesibles para las clases hijas
     protected String codigoReserva, franjaHoraria;
     protected int duracionBloques, cantidadAcompanantes;
     protected EstadoReserva estado;
@@ -55,6 +57,8 @@ public abstract class ReservaServicio implements  Tarifable{
         }
 
         public void setFranjaHoraria(String franjaHoraria) {
+
+            // validar que solo acepte mañana, tarde o noche. IGNORANDO MAYUS
             if (franjaHoraria == null ||
                     !(franjaHoraria.equalsIgnoreCase("mañana") ||
                             franjaHoraria.equalsIgnoreCase("tarde") ||
@@ -68,6 +72,8 @@ public abstract class ReservaServicio implements  Tarifable{
         }
 
         public void setDuracionBloques(int duracionBloques) {
+
+            // validar numero entre el 1 y el 6
             if (duracionBloques < 1 || duracionBloques > 6) {
                 throw new IllegalArgumentException(
                         "La duración debe estar entre 1 y 6 bloques."
@@ -77,6 +83,8 @@ public abstract class ReservaServicio implements  Tarifable{
         }
 
         public void setCantidadAcompanantes(int cantidadAcompanantes) {
+
+            // validar entre 1 y 4
             if (cantidadAcompanantes < 1 || cantidadAcompanantes > 4) {
                 throw new IllegalArgumentException(
                         "La cantidad de acompañantes debe estar entre 1 y 4."
@@ -95,6 +103,14 @@ public abstract class ReservaServicio implements  Tarifable{
         }
 
         public Visitante getVisitante(){ return visitante;}
+
+        // Setter de Estado (necesario para avanzar el estado o cargarlo desde la BD)
+        public void setEstado(EstadoReserva estado) {
+            if (estado == null) {
+                throw new IllegalArgumentException("El estado de la reserva no puede ser nulo.");
+            }
+            this.estado = estado;
+        }
 
 
     @Override

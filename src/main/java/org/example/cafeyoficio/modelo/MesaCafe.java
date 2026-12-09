@@ -6,14 +6,15 @@ public class MesaCafe extends ReservaServicio{
     //Cree las validaciones dentro de cada setter de forma individual en el caso se haga un cambio de forma idividual
     //El metodo validar realiza todas las validaciones de una para poder verificar al momento de ingresar la clase
 
-
+    // atributos
     private String sector;
     private boolean incluyeDegustacion;
     private int cantidadPersonasDegustacion;
 
 
 
-    public MesaCafe(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes, String sector, Boolean incluyeDegustacion, int cantidadPersonasDegustacion, Visitante visitante) {
+    public MesaCafe(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes,
+                    String sector, Boolean incluyeDegustacion, int cantidadPersonasDegustacion, Visitante visitante) {
         super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes, visitante);
         setSector(sector);
         setIncluyeDegustacion(incluyeDegustacion);
@@ -43,7 +44,7 @@ public class MesaCafe extends ReservaServicio{
 
     public void setCantidadPersonasDegustacion(int cantidadPersonasDegustacion){
 
-        if (cantidadPersonasDegustacion > cantidadAcompanantes + 1 || (cantidadPersonasDegustacion < 1)){
+        if (cantidadPersonasDegustacion < 0 || cantidadPersonasDegustacion > cantidadAcompanantes + 1){
             throw new IllegalArgumentException
                     ("La cantidad de personas de degustacion debe ser menor a la cantidad de acompañantes");
         }else{

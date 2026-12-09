@@ -64,9 +64,8 @@ public class NuevaReservaControlador {
     // CONFIGURACIÓN DE COMBOBOX
     private void configurarComboBox() {
 
-        cmbTipoReserva.getItems().addAll("Mesa de café",
-                "Taller creativo"
-        );
+        // cargar las opciones fijas del comboBox
+        cmbTipoReserva.getItems().addAll("Mesa de café", "Taller creativo");
         cmbFranjaHoraria.getItems().addAll("Mañana", "Tarde", "Noche");
         cmbSector.getItems().addAll("ventanales", "barra", "salon");
         cmbTematica.getItems().addAll("ceramica", "reposteria", "ilustracion");
@@ -76,6 +75,8 @@ public class NuevaReservaControlador {
     // CONFIGURACIÓN DE SPINNERS
     private void configurarSpinners() {
 
+        // poner topes propuestos en la propuesta entregada
+        // 1 a 6 bloques, 1 a 4 acompañantes, 0 a 5 personas con degustación, 1 a 4 kits de materiales
         spnBloquesDuracion.setValueFactory(
                 new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 6, 1));
 
@@ -89,18 +90,22 @@ public class NuevaReservaControlador {
                 new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 4, 1));
 
         spnCantDegustacion.setDisable(true);
-        spnCantAcompanantes.valueProperty().addListener((obs, anterior, actual) -> ajustarLimiteDegustacion()
-        );
-        chkIncluyeDegustacion.selectedProperty().addListener((obs, anterior, actual) -> actualizarDegustacion(actual)
-        );
+
+        // sensores que reaccionan sin necesidad de darle click
+        spnCantAcompanantes.valueProperty().addListener(
+                (obs, anterior, actual) -> ajustarLimiteDegustacion());
+
+        chkIncluyeDegustacion.selectedProperty().addListener(
+                (obs, anterior, actual) -> actualizarDegustacion(actual));
         ajustarLimiteDegustacion();
     }
 
 
-    // VISIBILIDAD DE LOS PANELES
+    // VISIBILIDAD DE LOS PANELES: mostrar u ocultar dependiendo el servicio
     private void configurarPaneles() {
 
         apMesaCafe.setVisible(false);
+        // no ocupar espacios invisibles
         apMesaCafe.setManaged(false);
         apTallerCreativo.setVisible(false);
         apTallerCreativo.setManaged(false);
@@ -111,7 +116,7 @@ public class NuevaReservaControlador {
     }
 
 
-    // CAMBIAR PANEL SEGÚN EL TIPO DE RESERVA
+    // CAMBIAR PANEL SEGÚN EL TIPO DE RESERVA: segun lo que escoga
     private void actualizarPaneles() {
 
         String tipo = cmbTipoReserva.getValue();
@@ -427,6 +432,47 @@ public class NuevaReservaControlador {
         chkIncluyeDegustacion.selectedProperty().addListener(
                 (obs, anterior, actual) -> actualizarCosto()
         );
+    }
+
+
+    // metodo para poder hacer modificacion
+
+    private ReservaServicio reservaEnEdicion = null;
+
+    public void cargarReservaParaEditar(ReservaServicio reserva) {
+        //  guardamos la reserva que nos mandaron desde la tabla para saber cuál modificar al guardar
+        this.reservaEnEdicion = reserva;
+
+        // Cambiamos el texto del botón para que el usuario sepa que está guardando una edición
+        btnRegistrar.setText("GUARDAR CAMBIOS");
+
+        // rellenamos los campos generales con los datos que ya tenía la reserva para que se pueda visualoizar
+        cmbVisitante.setValue(reserva.getVisitante());
+        cmbVisitante.setDisable(true); // Bloqueamos el visitante porque una reserva no cambia de dueño
+        cmbFranjaHoraria.setValue(reserva.getFranjaHoraria());
+        spnBloquesDuracion.getValueFactory().setValue(reserva.getDuracionBloques());
+        spnCantAcompanantes.getValueFactory().setValue(reserva.getCantidadAcompanantes());
+
+        // Revisamos si la reserva es MesaCafe o TallerCreativo usando instanceof
+        if (reserva instanceof MesaCafe mesa) {
+            cmbTipoReserva.setValue("Mesa de café");
+            actualizarPaneles();
+            cmbSector.setValue(mesa.getSector());
+            chkIncluyeDegustacion.setSelected(mesa.isIncluyeDegustacion());
+            spnCantDegustacion.getValueFactory().setValue(mesa.getCantidadPersonasDegustacion());
+
+        } else if (reserva instanceof TallerCreativo taller) {
+            cmbTipoReserva.setValue("Taller creativo");
+            actualizarPaneles();
+            cmbTematica.setValue(taller.getTematica());
+            spnCantMateriales.getValueFactory().setValue(taller.getCantidadKitsMateriales());
+        }
+
+        // Bloqueamos el tipo de reserva para que no transformen una Mesa en Taller al editar
+        cmbTipoReserva.setDisable(true);
+
+        // 6. Recalculamos el texto "Costo aproximado: $..." con los datos cargados
+        actualizarCosto();
     }
 
     private void mostrarMensaje(String mensaje) {
