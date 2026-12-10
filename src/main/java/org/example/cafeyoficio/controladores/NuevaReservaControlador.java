@@ -9,6 +9,8 @@ import javafx.util.StringConverter;
 import org.example.cafeyoficio.bbdd.PersistenciaException;
 import org.example.cafeyoficio.dao.ReservaDao;
 import org.example.cafeyoficio.dao.VisitanteDao;
+import org.example.cafeyoficio.dao.reservaDAOimpl;
+import org.example.cafeyoficio.dao.visitanteDAOimpl;
 import org.example.cafeyoficio.modelo.MesaCafe;
 import org.example.cafeyoficio.modelo.ReservaServicio;
 import org.example.cafeyoficio.modelo.TallerCreativo;
@@ -19,8 +21,8 @@ import java.util.Locale;
 
 public class NuevaReservaControlador {
 
-    private ReservaDao daoReserva = null;
-    private VisitanteDao daoVisitante = null;
+    private ReservaDao daoReserva = new reservaDAOimpl();
+    private VisitanteDao daoVisitante = new visitanteDAOimpl();
 
     @FXML
     private ComboBox<String>  cmbFranjaHoraria,
@@ -473,6 +475,7 @@ public class NuevaReservaControlador {
 
         // 6. Recalculamos el texto "Costo aproximado: $..." con los datos cargados
         actualizarCosto();
+
     }
 
     private void mostrarMensaje(String mensaje) {

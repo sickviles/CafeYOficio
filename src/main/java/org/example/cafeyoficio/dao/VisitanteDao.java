@@ -1,6 +1,7 @@
 package org.example.cafeyoficio.dao;
 
 import org.example.cafeyoficio.bbdd.PersistenciaException;
+import org.example.cafeyoficio.modelo.ReservaServicio;
 import org.example.cafeyoficio.modelo.Visitante;
 
 import java.util.List;
@@ -16,4 +17,6 @@ public interface VisitanteDao{
 
     //Metodo para ingresar un visitante en la vase de datos. aqui manejas directamente con la clase con los metos getters
     public void insertar(Visitante visitante) throws  PersistenciaException;
+
+
 }

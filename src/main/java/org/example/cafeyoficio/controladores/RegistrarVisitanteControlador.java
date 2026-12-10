@@ -8,6 +8,8 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import org.example.cafeyoficio.bbdd.PersistenciaException;
 import org.example.cafeyoficio.dao.ReservaDao;
 import org.example.cafeyoficio.dao.VisitanteDao;
+import org.example.cafeyoficio.dao.reservaDAOimpl;
+import org.example.cafeyoficio.dao.visitanteDAOimpl;
 import org.example.cafeyoficio.modelo.Visitante;
 import org.example.cafeyoficio.modelo.ReservaServicio;
 import org.example.cafeyoficio.modelo.MesaCafe;
@@ -20,8 +22,8 @@ public class RegistrarVisitanteControlador {
 
     //AQUI TIENES QUE INICIALIZAR EL DAO DEL VISITANTE ANTES DE PODER REALIZAR LAS VALIDACIONES
 
-    private VisitanteDao daoVisitante = null;
-    private ReservaDao daoReserva = null;
+    private VisitanteDao daoVisitante = new visitanteDAOimpl();
+    private ReservaDao daoReserva = new reservaDAOimpl();
 
     //CONECION ENTRE EL XFML Y EL CONTROLLER
     @FXML

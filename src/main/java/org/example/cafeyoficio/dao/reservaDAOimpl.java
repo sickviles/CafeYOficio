@@ -153,7 +153,7 @@ public class reservaDAOimpl implements ReservaDao{
         int total = 0;
 
         // SELECT COUNT SIRVE PARA COBTAR CUANTAS FILAS CUMPLEN LA CONDICION
-        String sql = "SELECT COUNT (*) FROM reserva WHERE rut_visitante = ? "+
+        String sql = "SELECT COUNT(*) FROM reserva WHERE tipo_reserva = ? "+
                 "AND estado IN ('SOLICITADA', 'CONFIRMADA', 'EN_CURSO')";
 
         // ABRIR CONEXION
@@ -204,6 +204,11 @@ public class reservaDAOimpl implements ReservaDao{
         }catch (SQLException e){
             throw new PersistenciaException("Error al obtener por generar codigo: " + e.getMessage());
         }
+    }
+
+    @Override
+    public void actualizar(ReservaServicio reserva) throws PersistenciaException {
+
     }
 
     private int obtener_tipo(ReservaServicio reserva){

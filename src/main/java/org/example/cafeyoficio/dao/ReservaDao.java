@@ -64,4 +64,6 @@ public interface ReservaDao {
         // Pero practicamente lo que hace es que lee el codigo de la base de datos: "TC-0002"
         // Y registra al siguente numero con el adicional osea :"TC-0002"
         //String codigo = String.format("TC-%04d", siguienteNumero);
+
+        public void actualizar(ReservaServicio reserva) throws  PersistenciaException;
 }
