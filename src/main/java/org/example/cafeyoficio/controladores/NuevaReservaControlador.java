@@ -12,6 +12,7 @@ import org.example.cafeyoficio.dao.VisitanteDao;
 import org.example.cafeyoficio.dao.reservaDAOimpl;
 import org.example.cafeyoficio.dao.visitanteDAOimpl;
 import org.example.cafeyoficio.modelo.*;
+import org.example.cafeyoficio.repositorio.CafeYOficioRepositorio;
 
 import java.text.NumberFormat;
 import java.util.List;
@@ -19,8 +20,7 @@ import java.util.Locale;
 
 public class NuevaReservaControlador {
 
-    private ReservaDao daoReserva = new reservaDAOimpl();
-    private VisitanteDao daoVisitante = new visitanteDAOimpl();
+    private final CafeYOficioRepositorio repositorio= new CafeYOficioRepositorio();
 
     @FXML
     private ComboBox<String>  cmbFranjaHoraria,
@@ -170,7 +170,7 @@ public class NuevaReservaControlador {
             return;
         }
         // COMPROBAR DAO
-        if (daoReserva == null) {
+        if (repositorio == null) {
             mostrarMensaje("El DAO de reservas todavía no está inicializado.");
             return;
         }
@@ -222,7 +222,7 @@ public class NuevaReservaControlador {
 
                 // validar y los cambios en bd
                 reservaActualizada.validarCondiciones();
-                daoReserva.actualizar(reservaActualizada);
+                repositorio.actualizarReserva(reservaActualizada);
 
                 // avisar
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -248,7 +248,7 @@ public class NuevaReservaControlador {
         try {
             // VALIDAR LÍMITE DE RESERVAS POR VISITANTE
             List<ReservaServicio> reservasVisitante =
-                    daoReserva.obtenerPorVisitante(visitante.getRut());
+                    repositorio.obtenerReservasPorVisitante(visitante.getRut());
 
             if (reservasVisitante.size() >= 3) {
                 mostrarMensaje("El visitante ya alcanzó el máximo de 3 reservas.");
@@ -266,13 +266,13 @@ public class NuevaReservaControlador {
             }
             // VALIDAR CAPACIDAD DEL SERVICIO
             int reservasActivas =
-                    daoReserva.contarReservasActivasPorTipo(tipoDAO);
+                    repositorio.contarReservasPorVisitante(tipoDAO);
             if (reservasActivas >= maximoReservas) {
                 mostrarMensaje("No existe disponibilidad para este servicio.");
                 return;
             }
             // GENERAR CÓDIGO DE RESERVA
-            String codigo = daoReserva.generarCodigoReserva();
+            String codigo = repositorio.generarCodigoReserva();
             ReservaServicio reserva;
 
             // CONSTRUIR RESERVA DE MESA
@@ -305,7 +305,7 @@ public class NuevaReservaControlador {
             // VALIDAR CONDICIONES DEL MODELO
             reserva.validarCondiciones();
             // INSERTAR EN BASE DE DATOS
-            daoReserva.insertar(reserva);
+            repositorio.registrarReserva(reserva);
             // CONFIRMAR REGISTRO
             Alert alerta = new Alert(Alert.AlertType.INFORMATION);
             alerta.setTitle("Reserva registrada");
@@ -444,14 +444,14 @@ public class NuevaReservaControlador {
     }
 
     private void cargarVisitantes() {
-        if (daoVisitante == null) {
+        if (repositorio == null) {
             cmbVisitante.getItems().clear();
             return;
         }
         try {
             ObservableList<Visitante> listaVisitantes =
                     FXCollections.observableArrayList(
-                            daoVisitante.obtenerTodos()
+                            repositorio.listaVisitante()
                     );
 
             cmbVisitante.setItems(listaVisitantes);

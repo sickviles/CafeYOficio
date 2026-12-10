@@ -14,6 +14,7 @@ import org.example.cafeyoficio.modelo.Visitante;
 import org.example.cafeyoficio.modelo.ReservaServicio;
 import org.example.cafeyoficio.modelo.MesaCafe;
 import org.example.cafeyoficio.modelo.TallerCreativo;
+import org.example.cafeyoficio.repositorio.CafeYOficioRepositorio;
 
 import java.util.List;
 
@@ -21,9 +22,9 @@ import java.util.List;
 public class RegistrarVisitanteControlador {
 
     //AQUI TIENES QUE INICIALIZAR EL DAO DEL VISITANTE ANTES DE PODER REALIZAR LAS VALIDACIONES
+    // nota romi: llamo a repositorio
 
-    private VisitanteDao daoVisitante = new visitanteDAOimpl();
-    private ReservaDao daoReserva = new reservaDAOimpl();
+    private final CafeYOficioRepositorio repositorio = new CafeYOficioRepositorio();
 
     //CONECION ENTRE EL XFML Y EL CONTROLLER
     @FXML
@@ -82,7 +83,7 @@ public class RegistrarVisitanteControlador {
         }
         try  {
             Visitante visitante = new Visitante(rut, nombreApellido , telefono);
-            daoVisitante.insertar(visitante);
+            repositorio.registrarVisitante(visitante);
             mostrarExito("Visitante guardado");
             limpiar();
             listarVisitantes();
@@ -100,12 +101,12 @@ public class RegistrarVisitanteControlador {
 
 
     private void listarVisitantes(){
-        if (daoVisitante == null) {
+        if (repositorio == null) {
             tblVisitantes.getItems().clear();
             return;
         }
         try {
-            ObservableList<Visitante> lista = FXCollections.observableArrayList(daoVisitante.obtenerTodos());
+            ObservableList<Visitante> lista = FXCollections.observableArrayList(repositorio.listaVisitante());
             tblVisitantes.setItems(lista);
         } catch (PersistenciaException e) {
             tblVisitantes.getItems().clear();
@@ -157,7 +158,7 @@ public class RegistrarVisitanteControlador {
         }
 
         // Comprobar inicialización del DAO
-        if (daoReserva == null) {
+        if (repositorio == null) {
             mostrarInfo("El DAO de reservas todavía no está inicializado.");
             return;
         }
@@ -166,7 +167,7 @@ public class RegistrarVisitanteControlador {
 
             // Consultar reservas asociadas al RUT
             List<ReservaServicio> reservas =
-                    daoReserva.obtenerPorVisitante(visitante.getRut());
+                    repositorio.obtenerReservasPorVisitante(visitante.getRut());
             if (reservas.isEmpty()) {
                 mostrarInfo("Este visitante no tiene reservas registradas.");
                 return;

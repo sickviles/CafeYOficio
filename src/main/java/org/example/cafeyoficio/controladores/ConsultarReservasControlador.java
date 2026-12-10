@@ -18,6 +18,7 @@ import org.example.cafeyoficio.dao.reservaDAOimpl;
 import org.example.cafeyoficio.dao.visitanteDAOimpl;
 import org.example.cafeyoficio.modelo.*;
 import javafx.scene.control.Alert;
+import org.example.cafeyoficio.repositorio.CafeYOficioRepositorio;
 
 import java.io.IOException;
 import java.util.List;
@@ -26,8 +27,8 @@ import java.util.Optional;
 
 public class ConsultarReservasControlador {
     // declarar los daos SIRVEN PARA LEER VISITANTE Y RESERVAS DESDE EL SQL
-    private ReservaDao daoReserva = new reservaDAOimpl();
-    private VisitanteDao daoVisitante = new visitanteDAOimpl();
+    // nota: llamar al repositorio
+    private final CafeYOficioRepositorio repositorio = new CafeYOficioRepositorio();
 
     // para que no me erroge error formatearPesos
     private static final Locale LOCALE_CL = Locale.forLanguageTag("es-CL");
@@ -97,12 +98,12 @@ public class ConsultarReservasControlador {
 
         try {
             // obtener vsisitante
-            List<Visitante> visitantes = daoVisitante.obtenerTodos();
+            List<Visitante> visitantes = repositorio.listaVisitante();
 
             // por cada visitante buscar en bd
             for (Visitante visitante : visitantes) {
                 List<ReservaServicio> reservasDelVisitante =
-                        daoReserva.obtenerPorVisitante(visitante.getRut());
+                        repositorio.obtenerReservasPorVisitante(visitante.getRut());
 
                 // asignar por completo y agregarla a la lista general
                 for (ReservaServicio reserva : reservasDelVisitante) {
@@ -229,7 +230,7 @@ public class ConsultarReservasControlador {
 
         // guardar el estado en la base de datos
         try {
-            daoReserva.actualizar(seleccionada);
+            repositorio.actualizarReserva(seleccionada);
 
             // metodo investigado, sirve para refrescar la pantalla sin necesidad de cerrarla y muestra los datos en la tabla
             tablaReservas.refresh();
@@ -268,7 +269,7 @@ public class ConsultarReservasControlador {
 
         try {
             // eliminar registro en la bd
-            daoReserva.eliminar(seleccionada.getCodigoReserva());
+            repositorio.eliminarReserva(seleccionada.getCodigoReserva());
 
             // lista
             todasReservas.remove(seleccionada);

@@ -66,7 +66,10 @@ public class visitanteDAOimpl implements VisitanteDao {
             ps.setString(3, visitante.getTelefono());
 
             // insert a la bd
-            ps.executeUpdate();
+            int filasAfectadas = ps.executeUpdate();
+            if (filasAfectadas > 0) {
+                throw new PersistenciaException("No se inserto el visitante");
+            }
 
         } catch (SQLException e) {
             throw new PersistenciaException("Error a insertar visitantes: " + e.getMessage());
