@@ -11,10 +11,8 @@ import org.example.cafeyoficio.dao.ReservaDao;
 import org.example.cafeyoficio.dao.VisitanteDao;
 import org.example.cafeyoficio.dao.reservaDAOimpl;
 import org.example.cafeyoficio.dao.visitanteDAOimpl;
-import org.example.cafeyoficio.modelo.MesaCafe;
-import org.example.cafeyoficio.modelo.ReservaServicio;
-import org.example.cafeyoficio.modelo.TallerCreativo;
-import org.example.cafeyoficio.modelo.Visitante;
+import org.example.cafeyoficio.modelo.*;
+
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -176,6 +174,67 @@ public class NuevaReservaControlador {
             mostrarMensaje("El DAO de reservas todavía no está inicializado.");
             return;
         }
+
+        // si estamos modificando una reserva existente, esto se agregó para que
+        // cuando uno edite actualice y no crea una nueva
+
+        if (reservaEnEdicion != null) {
+            try{
+                String codigoActual = reservaEnEdicion.getCodigoReserva();
+                EstadoReserva estadoReserva = reservaEnEdicion.getEstado();
+                ReservaServicio reservaActualizada;
+
+                if (reservaEnEdicion instanceof MesaCafe){
+                    String sector = cmbSector.getValue();
+                    if (sector == null || sector.isEmpty()) {
+                        mostrarMensaje("Seleccione una sector de la reserva.");
+                        return;
+                    }
+                    // revisar si el chk esta marcado
+                    boolean incluyeDegustacion = chkIncluyeDegustacion.isSelected();
+
+                    // si esta marcado toma el numero, sino guarda 0
+                    int personasDegustacion = incluyeDegustacion
+                            ? spnCantDegustacion.getValue()
+                            : 0;
+                    MesaCafe mesa = new MesaCafe(
+                            codigoActual, franja, spnBloquesDuracion.getValue(),
+                            spnCantAcompanantes.getValue(), sector, incluyeDegustacion,
+                            personasDegustacion, visitante
+                    );
+                    mesa.setEstado(estadoReserva);
+                    reservaActualizada = mesa;
+                }else {
+                    String tematica = cmbTematica.getValue();
+                    if (tematica == null || tematica.isEmpty()) {
+                        mostrarMensaje("Seleccione una tematica de la reserva.");
+                        return;
+                    }
+
+                    TallerCreativo taller = new TallerCreativo(
+                            codigoActual, franja, spnBloquesDuracion.getValue(),
+                            spnCantAcompanantes.getValue(), tematica,
+                            spnCantMateriales.getValue(), visitante
+                    );
+                    taller.setEstado(estadoReserva);
+                    reservaActualizada = taller;
+                }
+
+                // validar y los cambios en bd
+                reservaActualizada.validarCondiciones();
+                daoReserva.actualizar(reservaActualizada);
+
+
+            }catch (IllegalArgumentException e){
+                mostrarMensaje(e.getMessage());
+                return;
+            }catch (PersistenciaException e){
+                mostrarMensaje("error en actualizarr reserva: "+ e.getMessage());
+                return;
+            }
+        }
+
+
         try {
             // VALIDAR LÍMITE DE RESERVAS POR VISITANTE
             List<ReservaServicio> reservasVisitante =

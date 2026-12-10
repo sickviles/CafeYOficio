@@ -1,0 +1,2261 @@
+﻿=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\bbdd\PersistenciaException.java ===
+package org.example.cafeyoficio.bbdd;
+
+
+/** Error de acceso o persistencia de datos. Su mensaje se muestra en el Ã¡rea de mensajes. */
+public class PersistenciaException extends Exception {
+
+    public PersistenciaException(String mensaje) {
+        super(mensaje);
+    }
+
+    public PersistenciaException(String mensaje, Throwable causa) {
+        super(mensaje, causa);
+    }
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\conexion\ConexionBD.java ===
+package org.example.cafeyoficio.conexion;
+ import java.sql.Connection;
+ import java.sql.SQLException;
+ import java.sql.DriverManager;
+
+public class ConexionBD {
+
+    private  static  String URL = "jdbc:mysql://localhost:3306/cafe_y_oficio";
+    private static final String USUARIO = "root";
+    private static final String CLAVE = "";
+
+    private ConexionBD(){
+
+    }
+
+    public static Connection obtenerConexion() throws SQLException {
+        return  DriverManager.getConnection(URL,USUARIO,CLAVE);
+    }
+
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\conexion\PruebaConexionBD.java ===
+package org.example.cafeyoficio.conexion;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+
+public class PruebaConexionBD {
+
+    // este main solo para verificar si la conexion con JDBC se logra antes de crear el DAO
+
+    public static void main (String [] args){
+        try (Connection conexion = ConexionBD.obtenerConexion()){
+            System.out.println("Conexion establecida");
+
+        } catch (SQLException e){
+            System.out.println("Error al conectarse con BD "+e.getMessage() );
+        }
+    }
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\controladores\ConsultarReservasControlador.java ===
+package org.example.cafeyoficio.controladores;
+
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.Stage;
+import org.example.cafeyoficio.modelo.*;
+import javafx.scene.control.Alert;
+
+import java.io.IOException;
+import java.util.Locale;
+import java.util.Optional;
+
+public class ConsultarReservasControlador {
+
+    // para que no me erroge error formatearPesos
+    private static final Locale LOCALE_CL = Locale.forLanguageTag("es-CL");
+
+    // guardar todas las reservas
+    private ObservableList<ReservaServicio> todasReservas = FXCollections.observableArrayList();
+
+
+    // control de busqueda
+    @FXML private TextField txtBuscar;
+    @FXML private ComboBox<String> cmbFiltroTipo;
+
+    // tabla principal
+    @FXML private TableView<ReservaServicio> tablaReservas;
+    @FXML private TableColumn<ReservaServicio, String> colCodigo;
+    @FXML private TableColumn<ReservaServicio, String> colTipo;
+    @FXML private TableColumn<ReservaServicio, String> colVisitante;
+    @FXML private TableColumn<ReservaServicio, String> colFranja;
+    @FXML private TableColumn<ReservaServicio, String> colDetalle;
+    @FXML private TableColumn<ReservaServicio, String> colEstado;
+    @FXML private TableColumn<ReservaServicio, String> colCosto;
+
+    // texto de resumen
+    @FXML private Label lblCantidad;
+    @FXML private Label lblTotalCosto;
+    @FXML private Button btnVolver;
+    @FXML private Button btnAvanzarEstado;
+    @FXML private Button btnEditar;
+    @FXML private Button btnEliminar;
+
+    // crear lista
+    private ObservableList<ReservaServicio> listaReservas = FXCollections.observableArrayList();
+
+    private ReservaServicio seleccionada;
+    // inicicializar
+
+    @FXML
+    private void initialize() {
+        cmbFiltroTipo.getItems().addAll("Todos", "Mesa de cafÃ©", "Taller creativo");
+        cmbFiltroTipo.setValue("Todos");
+
+        configurarColumnas();
+        tablaReservas.setPlaceholder(new Label("No hay reservas para mostrar."));
+
+        // Al seleccionar una fila, se guarda en seleccionada
+        tablaReservas.getSelectionModel().selectedItemProperty().addListener((obs, anterior, actual) -> {
+            seleccionada = actual;
+        });
+
+        // Filtrar cuando se escribe en el buscador o se cambia el ComboBox
+        txtBuscar.textProperty().addListener((obs, anterior, actual) -> filtrarTabla());
+        cmbFiltroTipo.valueProperty().addListener((obs, anterior, actual) -> filtrarTabla());
+
+        // configurar botones
+        btnVolver.setOnAction(evento -> volver());
+        btnAvanzarEstado.setOnAction(evento -> avanzarEstado());
+        btnEditar.setOnAction(evento -> editarReserva());
+        btnEliminar.setOnAction(evento -> eliminarReserva());
+    }
+    private void configurarColumnas() {
+        // atributos de reserva servicio
+
+        colCodigo.setCellValueFactory(new PropertyValueFactory<>("codigoReserva"));
+        colFranja.setCellValueFactory(franja ->
+                new SimpleStringProperty(franja.getValue().getFranjaHoraria()));
+
+        // columnas armadas
+        colTipo.setCellValueFactory(tipo ->{
+            if(tipo.getValue() instanceof  MesaCafe){
+                return new SimpleStringProperty("Mesa de cafe");
+            }
+            return new SimpleStringProperty("Taller creativo");
+        });
+
+        colVisitante.setCellValueFactory(visitante ->{
+            // de la clase visitante obtenemos la clase visi
+            Visitante visi = visitante.getValue().getVisitante();
+            return new SimpleStringProperty(visi.getRut() + " " +
+                    visi.getNombreCompleto());
+        });
+
+        colDetalle.setCellValueFactory(detalle -> {
+            // de la clase reserva obtenemos el obj
+            ReservaServicio reserva = detalle.getValue();
+
+            if (reserva instanceof MesaCafe mesaCafe) {
+                return new SimpleStringProperty("Sector: " + mesaCafe.getSector());
+            } else if (reserva instanceof TallerCreativo tallerCreativo) {
+                return new SimpleStringProperty("TÃ©matica: " + tallerCreativo.getTematica());
+            }
+            return null;
+        });
+
+        // obtengo el estado de enum y lo convieto a texto con .name
+        colEstado.setCellValueFactory(estado ->{
+            return new SimpleStringProperty(estado.getValue().getEstado().name());
+        });
+
+        // sacado de la ayudantÃ­a:
+        // El costo es un cÃ¡lculo (no un atributo): se muestra con formato $xx.xxx
+        // colCosto.setCellValueFactory(c ->
+        //      new SimpleStringProperty(formatearPesos(c.getValue().calcularPrecioVenta())));
+        colCosto.setCellValueFactory(c ->
+                new SimpleStringProperty(formatearPesos(c.getValue().calcularCosto()))
+        );
+
+
+    }
+    private String formatearPesos(double valor) {
+        return String.format(LOCALE_CL, "$%,.0f", valor);
+    }
+    private void filtrarTabla() {
+        // guardo lo que se escribio y escogio
+        String textoBuscado = txtBuscar.getText().trim().toLowerCase();
+        String tipoElegido = cmbFiltroTipo.getValue();
+
+        // crear lista vacia
+        ObservableList<ReservaServicio> listaFiltrada = FXCollections.observableArrayList();
+        double totalCosto = 0;
+
+        for (ReservaServicio reserva : todasReservas) {
+
+            // si eligue mesa cafe, pero no es reserva de ahi se salta
+            if ("Mesa de cafÃ©".equals(tipoElegido) && !(reserva instanceof MesaCafe)) {
+                continue;
+            }
+            // si eligue taller creativo, pero no es reserva de ahi se salta
+            if ("Taller creativo".equals(tipoElegido) && !(reserva instanceof TallerCreativo)) {
+                continue;
+            }
+
+            // si no esta ni el codigo ni el rut
+            String codigo = reserva.getCodigoReserva().toLowerCase();
+            String rut = reserva.getVisitante().getRut().toLowerCase();
+            if (!codigo.contains(textoBuscado) && !rut.contains(textoBuscado)) {
+                continue;
+            }
+
+            // si paso el for entonces sÃ­ cumple y entra a la tabla :3
+            listaFiltrada.add(reserva);
+            totalCosto += reserva.calcularCosto();
+        }
+
+        tablaReservas.setItems(listaFiltrada);
+        lblCantidad.setText("Reservas mostradas: " + listaFiltrada.size());
+        lblTotalCosto.setText("Total estimado: " + formatearPesos(totalCosto));
+    }
+
+    @FXML
+    private void avanzarEstado(){
+        ReservaServicio seleccionada = tablaReservas.getSelectionModel().getSelectedItem();
+
+        if (seleccionada == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Seleccione una reserva de la tabla para avanzar su estado.");
+            return;
+        }
+
+        // se revisa en que estado estÃ¡ y pasa a la siguiente
+        if (seleccionada.getEstado() == EstadoReserva.SOLICITADA){
+            seleccionada.setEstado(EstadoReserva.CONFIRMADA);
+        } else if (seleccionada.getEstado() == EstadoReserva.CONFIRMADA){
+            seleccionada.setEstado(EstadoReserva.EN_CURSO);
+        } else if (seleccionada.getEstado() == EstadoReserva.EN_CURSO){
+            seleccionada.setEstado(EstadoReserva.COMPLETADA);
+        } else {
+            mostrarAlerta(Alert.AlertType.INFORMATION, "Esta reserva ya se encuentra COMPLETADA.");
+            return;
+        }
+
+        // metodo investigado, sirve para refrescar la pantalla sin necesidad de cerrarla y muestra los datos en la tabla
+        tablaReservas.refresh();
+
+    }
+    @FXML
+    private void eliminarReserva(){
+
+        ReservaServicio seleccionada = tablaReservas.getSelectionModel().getSelectedItem();
+
+        // si no selecciono nada
+
+        if (seleccionada == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Seleccione una reserva de la tabla para eliminar.");
+            return;
+        }
+
+        // crear cuadros de confirmacion, idea sacada de la ayudantÃ­a 3
+
+        Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacion.setTitle("Confirmar eliminar");
+        confirmacion.setHeaderText("Â¿Desea eliminar la reserva?" + seleccionada.getCodigoReserva());
+        confirmacion.setContentText("Visitante: " + seleccionada.getVisitante().getNombreCompleto());
+
+        Optional<ButtonType> resultado = confirmacion.showAndWait();
+
+        if (resultado.isEmpty() || resultado.get() != ButtonType.OK) {
+            return;
+        }
+
+        todasReservas.remove(seleccionada);
+        filtrarTabla();
+    }
+
+    public void editarReserva(){
+        ReservaServicio seleccionada = tablaReservas.getSelectionModel().getSelectedItem();
+        if (seleccionada == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Seleccione una reserva de la tabla para editar.");
+            return;
+        }
+
+        try {
+            FXMLLoader cargadorFormulario = new FXMLLoader(getClass().getResource("/org/example/cafeyoficio/nuevaReserva.fxml"));
+
+            // Parent root es la variable que guarda toda la pantalla visual armada
+            Parent root = cargadorFormulario.load();
+
+            NuevaReservaControlador controlador = cargadorFormulario.getController();
+            controlador.cargarReservaParaEditar(seleccionada);
+
+            Stage ventana = new Stage();
+            ventana.setTitle("Editar Reserva - " + seleccionada.getCodigoReserva());
+            ventana.setScene(new Scene(root));
+            ventana.showAndWait();
+
+            filtrarTabla();
+            tablaReservas.refresh();
+
+        } catch (IOException e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "No se pudo abrir la ventana de ediciÃ³n: " + e.getMessage());
+        }
+    }
+
+    public void volver() {
+        Stage ventana = (Stage) btnVolver.getScene().getWindow();
+
+        //regresar al menÃº principal
+        ventana.close();
+    }
+
+    // mostrar mensaje
+
+    private void mostrarAlerta(Alert.AlertType tipo, String mensaje) {
+        Alert alerta = new Alert(tipo);
+        alerta.setTitle("CafÃ© y Oficio");
+        alerta.setHeaderText(null);
+        alerta.setContentText(mensaje);
+        alerta.showAndWait();
+    }
+
+
+}
+
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\controladores\MenuPrincipalControlador.java ===
+package org.example.cafeyoficio.controladores;
+
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.stage.Stage;
+import org.example.cafeyoficio.Inicio;
+
+import java.io.IOException;
+
+public class MenuPrincipalControlador {
+
+    @FXML
+    private Button btnRegistrarVisitante, btnNuevaReserva, btnConsultarReservas;
+
+    public void initialize(){
+
+        // vincular los botones a los eventos
+        btnRegistrarVisitante.setOnAction(evento -> { abirRegistrarVisitante(); });
+        btnConsultarReservas.setOnAction(evento -> { abirConsultarReservas(); });
+        btnNuevaReserva.setOnAction(evento -> { abirNuevaReserva(); });
+    }
+
+    private void abirRegistrarVisitante() {
+        try {
+
+            // preparar al cargador de interfaces a la ruta exacta
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/org/example/cafeyoficio/registrarVisitante.fxml"));
+            Parent root = loader.load();
+
+            Stage ventana = new Stage();
+            ventana.setTitle("Nuevo Visitante");
+            ventana.setScene(new Scene(root));
+            ventana.show();
+
+        } catch (IOException e){
+            e.printStackTrace();
+        }
+    }
+
+
+    private void abirNuevaReserva() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/org/example/cafeyoficio/nuevaReserva.fxml"));
+            Parent root = loader.load();
+
+            Stage ventana = new Stage();
+            ventana.setTitle("Nueva Reserva");
+            ventana.setScene(new Scene(root));
+            ventana.show();
+
+        } catch (IOException e){
+            e.printStackTrace();
+        }
+    }
+
+    private void abirConsultarReservas() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/org/example/cafeyoficio/consultarReservas.fxml"));
+            Parent root = loader.load();
+
+            Stage ventana = new Stage();
+            ventana.setTitle("Consultar Reservas");
+            ventana.setScene(new Scene(root));
+            ventana.show();
+
+        } catch (IOException e){
+            e.printStackTrace();
+        }
+    }
+
+
+
+
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\controladores\NuevaReservaControlador.java ===
+package org.example.cafeyoficio.controladores;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.*;
+import javafx.scene.layout.AnchorPane;
+import javafx.util.StringConverter;
+import org.example.cafeyoficio.bbdd.PersistenciaException;
+import org.example.cafeyoficio.dao.ReservaDao;
+import org.example.cafeyoficio.dao.VisitanteDao;
+import org.example.cafeyoficio.dao.reservaDAOimpl;
+import org.example.cafeyoficio.dao.visitanteDAOimpl;
+import org.example.cafeyoficio.modelo.MesaCafe;
+import org.example.cafeyoficio.modelo.ReservaServicio;
+import org.example.cafeyoficio.modelo.TallerCreativo;
+import org.example.cafeyoficio.modelo.Visitante;
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
+
+public class NuevaReservaControlador {
+
+    private ReservaDao daoReserva = new reservaDAOimpl();
+    private VisitanteDao daoVisitante = new visitanteDAOimpl();
+
+    @FXML
+    private ComboBox<String>  cmbFranjaHoraria,
+            cmbSector, cmbTematica, cmbTipoReserva;
+
+    @FXML
+    private ComboBox<Visitante> cmbVisitante;
+
+    @FXML
+    private Spinner<Integer> spnBloquesDuracion,
+            spnCantAcompanantes,
+            spnCantDegustacion,
+            spnCantMateriales;
+
+    @FXML
+    private CheckBox chkIncluyeDegustacion;
+    @FXML
+    private AnchorPane apMesaCafe, apTallerCreativo;
+
+    @FXML
+    private Label lblCostoAprox;
+
+    @FXML
+    private Button btnRegistrar, btnLimpiar;
+
+    @FXML
+    private void initialize() {
+
+        configurarComboBox();
+        configurarComboVisitante();
+        configurarSpinners();
+        configurarPaneles();
+        configurarEventosCosto();
+        cargarVisitantes();
+
+        btnLimpiar.setOnAction(evento -> limpiarFormulario());
+        btnRegistrar.setOnAction(evento -> registrarReserva());
+    }
+
+
+    // CONFIGURACIÃ“N DE COMBOBOX
+    private void configurarComboBox() {
+
+        // cargar las opciones fijas del comboBox
+        cmbTipoReserva.getItems().addAll("Mesa de cafÃ©", "Taller creativo");
+        cmbFranjaHoraria.getItems().addAll("MaÃ±ana", "Tarde", "Noche");
+        cmbSector.getItems().addAll("ventanales", "barra", "salon");
+        cmbTematica.getItems().addAll("ceramica", "reposteria", "ilustracion");
+    }
+
+
+    // CONFIGURACIÃ“N DE SPINNERS
+    private void configurarSpinners() {
+
+        // poner topes propuestos en la propuesta entregada
+        // 1 a 6 bloques, 1 a 4 acompaÃ±antes, 0 a 5 personas con degustaciÃ³n, 1 a 4 kits de materiales
+        spnBloquesDuracion.setValueFactory(
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 6, 1));
+
+        spnCantAcompanantes.setValueFactory(
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 4, 1));
+
+        spnCantDegustacion.setValueFactory(
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 5, 0));
+
+        spnCantMateriales.setValueFactory(
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 4, 1));
+
+        spnCantDegustacion.setDisable(true);
+
+        // sensores que reaccionan sin necesidad de darle click
+        spnCantAcompanantes.valueProperty().addListener(
+                (obs, anterior, actual) -> ajustarLimiteDegustacion());
+
+        chkIncluyeDegustacion.selectedProperty().addListener(
+                (obs, anterior, actual) -> actualizarDegustacion(actual));
+        ajustarLimiteDegustacion();
+    }
+
+
+    // VISIBILIDAD DE LOS PANELES: mostrar u ocultar dependiendo el servicio
+    private void configurarPaneles() {
+
+        apMesaCafe.setVisible(false);
+        // no ocupar espacios invisibles
+        apMesaCafe.setManaged(false);
+        apTallerCreativo.setVisible(false);
+        apTallerCreativo.setManaged(false);
+
+        cmbTipoReserva.setOnAction(
+                evento -> actualizarPaneles()
+        );
+    }
+
+
+    // CAMBIAR PANEL SEGÃšN EL TIPO DE RESERVA: segun lo que escoga
+    private void actualizarPaneles() {
+
+        String tipo = cmbTipoReserva.getValue();
+
+        boolean esMesa = "Mesa de cafÃ©".equals(tipo);
+        boolean esTaller = "Taller creativo".equals(tipo);
+
+        apMesaCafe.setVisible(esMesa);
+        apMesaCafe.setManaged(esMesa);
+
+        apTallerCreativo.setVisible(esTaller);
+        apTallerCreativo.setManaged(esTaller);
+
+        actualizarCosto();
+    }
+
+
+    // CONTROLAR DEGUSTACIÃ“N
+    private void actualizarDegustacion(boolean incluye) {
+
+        spnCantDegustacion.setDisable(!incluye);
+        if (incluye) {
+            spnCantDegustacion.getValueFactory().setValue(1);
+
+        } else {
+            spnCantDegustacion.getValueFactory().setValue(0);
+        }
+
+    }
+
+    private void ajustarLimiteDegustacion() {
+        int maximo = spnCantAcompanantes.getValue() + 1;
+        SpinnerValueFactory.IntegerSpinnerValueFactory factory =
+                (SpinnerValueFactory.IntegerSpinnerValueFactory)
+                        spnCantDegustacion.getValueFactory();
+        factory.setMax(maximo);
+        if (factory.getValue() > maximo) {
+            factory.setValue(maximo);
+        }
+    }
+
+    private void registrarReserva() {
+
+        Visitante visitante = cmbVisitante.getValue();
+        String tipo = cmbTipoReserva.getValue();
+        String franja = cmbFranjaHoraria.getValue();
+
+        // VALIDAR CAMPOS GENERALES
+        if (visitante == null || tipo == null || franja == null) {
+            mostrarMensaje("Completa los datos generales de la reserva.");
+            return;
+        }
+        // COMPROBAR DAO
+        if (daoReserva == null) {
+            mostrarMensaje("El DAO de reservas todavÃ­a no estÃ¡ inicializado.");
+            return;
+        }
+        try {
+            // VALIDAR LÃMITE DE RESERVAS POR VISITANTE
+            List<ReservaServicio> reservasVisitante =
+                    daoReserva.obtenerPorVisitante(visitante.getRut());
+
+            if (reservasVisitante.size() >= 3) {
+                mostrarMensaje("El visitante ya alcanzÃ³ el mÃ¡ximo de 3 reservas.");
+                return;
+            }
+            // IDENTIFICAR TIPO DE SERVICIO
+            String tipoDAO;
+            int maximoReservas;
+            if (tipo.equals("Mesa de cafÃ©")) {
+                tipoDAO = "MESA_CAFE";
+                maximoReservas = 15;
+            } else {
+                tipoDAO = "TALLER_CREATIVO";
+                maximoReservas = 10;
+            }
+            // VALIDAR CAPACIDAD DEL SERVICIO
+            int reservasActivas =
+                    daoReserva.contarReservasActivasPorTipo(tipoDAO);
+            if (reservasActivas >= maximoReservas) {
+                mostrarMensaje("No existe disponibilidad para este servicio.");
+                return;
+            }
+            // GENERAR CÃ“DIGO DE RESERVA
+            String codigo = daoReserva.generarCodigoReserva();
+            ReservaServicio reserva;
+
+            // CONSTRUIR RESERVA DE MESA
+            if (tipo.equals("Mesa de cafÃ©")) {
+
+                String sector = cmbSector.getValue();
+                if (sector == null) {
+                    mostrarMensaje("Selecciona un sector.");
+                    return;
+                }
+                boolean incluyeDegustacion =
+                        chkIncluyeDegustacion.isSelected();
+                int personasDegustacion = incluyeDegustacion
+                        ? spnCantDegustacion.getValue()
+                        : 0;
+                reserva = new MesaCafe(codigo, franja, spnBloquesDuracion.getValue(), spnCantAcompanantes.getValue(),
+                        sector, incluyeDegustacion, personasDegustacion, visitante
+                );
+            } else {
+                String tematica = cmbTematica.getValue();
+                if (tematica == null) {
+                    mostrarMensaje("Selecciona una temÃ¡tica.");
+                    return;
+                }
+                reserva = new TallerCreativo(codigo, franja, spnBloquesDuracion.getValue(),
+                        spnCantAcompanantes.getValue(), tematica, spnCantMateriales.getValue(), visitante
+                );
+            }
+
+            // VALIDAR CONDICIONES DEL MODELO
+            reserva.validarCondiciones();
+            // INSERTAR EN BASE DE DATOS
+            daoReserva.insertar(reserva);
+            // CONFIRMAR REGISTRO
+            Alert alerta = new Alert(Alert.AlertType.INFORMATION);
+            alerta.setTitle("Reserva registrada");
+            alerta.setHeaderText("Â¡Reserva creada correctamente!");
+            alerta.setContentText(
+                    "CÃ³digo: " + codigo +
+                            "\nVisitante: " + visitante.getNombreCompleto() +
+                            "\nCosto estimado: $" +
+                            String.format("%.0f", reserva.calcularCosto())
+            );
+
+            alerta.showAndWait();
+
+            limpiarFormulario();
+
+        } catch (IllegalArgumentException e) {
+
+            mostrarMensaje(e.getMessage());
+
+        } catch (PersistenciaException e) {
+
+            mostrarMensaje("Error al registrar la reserva: " + e.getMessage());
+        }
+    }
+
+
+    private void actualizarCosto() {
+
+        String tipo = cmbTipoReserva.getValue();
+        Visitante visitante = cmbVisitante.getValue();
+        String franja = cmbFranjaHoraria.getValue();
+
+        // Comprobar informaciÃ³n general
+        if (tipo == null || visitante == null || franja == null) {
+            lblCostoAprox.setText("Costo aproximado: --");
+            return;
+        }
+
+        int bloques = spnBloquesDuracion.getValue();
+        int acompanantes = spnCantAcompanantes.getValue();
+
+        try {
+            ReservaServicio reserva;
+            // RESERVA DE MESA
+            if (tipo.equals("Mesa de cafÃ©")) {
+                String sector = cmbSector.getValue();
+                if (sector == null) {
+                    lblCostoAprox.setText("Costo aproximado: --");
+                    return;
+                }
+                boolean degustacion = chkIncluyeDegustacion.isSelected();
+                int personasDegustacion = degustacion
+                        ? spnCantDegustacion.getValue()
+                        : 0;
+                //(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes,
+                // String sector, Boolean incluyeDegustacion, int cantidadPersonasDegustacion, Visitante visitante)
+                reserva = new MesaCafe(
+                        "TC-0000", franja, bloques, acompanantes,
+                        sector, degustacion, personasDegustacion, visitante
+                );
+
+                // RESERVA DE TALLER
+            } else if (tipo.equals("Taller creativo")) {
+
+                String tematica = cmbTematica.getValue();
+
+                if (tematica == null) {
+                    lblCostoAprox.setText("Costo aproximado: --");
+                    return;
+                }
+
+                reserva = new TallerCreativo("TC-0000", franja, bloques, acompanantes,
+                        tematica, spnCantMateriales.getValue(), visitante);
+
+            } else {
+                return;
+            }
+
+            // OBTENER COSTO DESDE EL MODELO
+            double costo = reserva.calcularCosto();
+            NumberFormat formato =
+                    NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-CL"));
+            lblCostoAprox.setText(
+                    "Costo aproximado: $" + formato.format(costo)
+            );
+        } catch (IllegalArgumentException e) {
+
+            lblCostoAprox.setText("Costo aproximado: --");
+        }
+    }
+
+
+    // LIMPIAR FORMULARIO
+    private void limpiarFormulario() {
+
+        cmbVisitanteLimpiar();
+
+        cmbTipoReserva.getSelectionModel().clearSelection();
+        cmbFranjaHoraria.getSelectionModel().clearSelection();
+
+        cmbSector.getSelectionModel().clearSelection();
+        cmbTematica.getSelectionModel().clearSelection();
+
+        spnBloquesDuracion.getValueFactory().setValue(1);
+        spnCantAcompanantes.getValueFactory().setValue(1);
+        spnCantDegustacion.getValueFactory().setValue(0);
+        spnCantMateriales.getValueFactory().setValue(1);
+
+        chkIncluyeDegustacion.setSelected(false);
+
+        actualizarPaneles();
+        actualizarCosto();
+    }
+
+    private void configurarComboVisitante() {
+        cmbVisitante.setEditable(false);
+        cmbVisitante.setConverter(new StringConverter<Visitante>() {
+
+            @Override
+            public String toString(Visitante visitante) {
+
+                if (visitante == null) {
+                    return "";
+                }
+                return visitante.getRut();
+            }
+            @Override
+            public Visitante fromString(String rut) {
+                return null;
+            }
+        });
+    }
+
+    private void cargarVisitantes() {
+        if (daoVisitante == null) {
+            cmbVisitante.getItems().clear();
+            return;
+        }
+        try {
+            ObservableList<Visitante> listaVisitantes =
+                    FXCollections.observableArrayList(
+                            daoVisitante.obtenerTodos()
+                    );
+
+            cmbVisitante.setItems(listaVisitantes);
+            if (listaVisitantes.isEmpty()) {
+                cmbVisitante.setPromptText("No hay visitantes registrados");
+            } else {
+                cmbVisitante.setPromptText("Selecciona un visitante");
+            }
+        } catch (PersistenciaException e) {
+            Alert alerta = new Alert(Alert.AlertType.ERROR);
+            alerta.setTitle("Error de persistencia");
+            alerta.setHeaderText("No se pudieron cargar los visitantes");
+            alerta.setContentText(e.getMessage());
+            alerta.showAndWait();
+        }
+    }
+
+
+    private void cmbVisitanteLimpiar() {
+        // La selecciÃ³n del visitante se conectarÃ¡
+        // cuando incorporemos VisitanteDao.
+    }
+
+    private void configurarEventosCosto() {
+
+        // Datos generales
+        cmbVisitante.valueProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+        cmbFranjaHoraria.valueProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+        spnBloquesDuracion.valueProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+        spnCantAcompanantes.valueProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+        // Mesa de cafÃ©
+        cmbSector.valueProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+        spnCantDegustacion.valueProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+        // Taller creativo
+        cmbTematica.valueProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+        spnCantMateriales.valueProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+        chkIncluyeDegustacion.selectedProperty().addListener(
+                (obs, anterior, actual) -> actualizarCosto()
+        );
+    }
+
+
+    // metodo para poder hacer modificacion
+
+    private ReservaServicio reservaEnEdicion = null;
+
+    public void cargarReservaParaEditar(ReservaServicio reserva) {
+        //  guardamos la reserva que nos mandaron desde la tabla para saber cuÃ¡l modificar al guardar
+        this.reservaEnEdicion = reserva;
+
+        // Cambiamos el texto del botÃ³n para que el usuario sepa que estÃ¡ guardando una ediciÃ³n
+        btnRegistrar.setText("GUARDAR CAMBIOS");
+
+        // rellenamos los campos generales con los datos que ya tenÃ­a la reserva para que se pueda visualoizar
+        cmbVisitante.setValue(reserva.getVisitante());
+        cmbVisitante.setDisable(true); // Bloqueamos el visitante porque una reserva no cambia de dueÃ±o
+        cmbFranjaHoraria.setValue(reserva.getFranjaHoraria());
+        spnBloquesDuracion.getValueFactory().setValue(reserva.getDuracionBloques());
+        spnCantAcompanantes.getValueFactory().setValue(reserva.getCantidadAcompanantes());
+
+        // Revisamos si la reserva es MesaCafe o TallerCreativo usando instanceof
+        if (reserva instanceof MesaCafe mesa) {
+            cmbTipoReserva.setValue("Mesa de cafÃ©");
+            actualizarPaneles();
+            cmbSector.setValue(mesa.getSector());
+            chkIncluyeDegustacion.setSelected(mesa.isIncluyeDegustacion());
+            spnCantDegustacion.getValueFactory().setValue(mesa.getCantidadPersonasDegustacion());
+
+        } else if (reserva instanceof TallerCreativo taller) {
+            cmbTipoReserva.setValue("Taller creativo");
+            actualizarPaneles();
+            cmbTematica.setValue(taller.getTematica());
+            spnCantMateriales.getValueFactory().setValue(taller.getCantidadKitsMateriales());
+        }
+
+        // Bloqueamos el tipo de reserva para que no transformen una Mesa en Taller al editar
+        cmbTipoReserva.setDisable(true);
+
+        // 6. Recalculamos el texto "Costo aproximado: $..." con los datos cargados
+        actualizarCosto();
+
+    }
+
+    private void mostrarMensaje(String mensaje) {
+
+        Alert alerta = new Alert(Alert.AlertType.WARNING);
+
+        alerta.setTitle("CafÃ© y Oficio");
+        alerta.setHeaderText("InformaciÃ³n de la reserva");
+        alerta.setContentText(mensaje);
+
+        alerta.showAndWait();
+    }
+
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\controladores\RegistrarVisitanteControlador.java ===
+package org.example.cafeyoficio.controladores;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import org.example.cafeyoficio.bbdd.PersistenciaException;
+import org.example.cafeyoficio.dao.ReservaDao;
+import org.example.cafeyoficio.dao.VisitanteDao;
+import org.example.cafeyoficio.dao.reservaDAOimpl;
+import org.example.cafeyoficio.dao.visitanteDAOimpl;
+import org.example.cafeyoficio.modelo.Visitante;
+import org.example.cafeyoficio.modelo.ReservaServicio;
+import org.example.cafeyoficio.modelo.MesaCafe;
+import org.example.cafeyoficio.modelo.TallerCreativo;
+
+import java.util.List;
+
+
+public class RegistrarVisitanteControlador {
+
+    //AQUI TIENES QUE INICIALIZAR EL DAO DEL VISITANTE ANTES DE PODER REALIZAR LAS VALIDACIONES
+
+    private VisitanteDao daoVisitante = new visitanteDAOimpl();
+    private ReservaDao daoReserva = new reservaDAOimpl();
+
+    //CONECION ENTRE EL XFML Y EL CONTROLLER
+    @FXML
+    private TextField txtNombreApellido, txtRut, txtTelefono;
+    @FXML
+    private Button btnRegistrar, btnLimpiar, btnVerReservas;
+    @FXML
+    private Label lblMensaje;
+    @FXML
+    private TableView<Visitante> tblVisitantes;
+    @FXML
+    private TableColumn<Visitante,String> colNombreApellido, colRut, colTelefono;
+
+
+    public void initialize(){
+        // Conecto cada columna de la tabla con el atributo de Visitante (llama solo a los getters, ej: getRut)
+        colNombreApellido.setCellValueFactory(
+                new PropertyValueFactory<>("nombreCompleto")
+        );
+
+        colRut.setCellValueFactory(
+                new PropertyValueFactory<>("rut")
+        );
+
+        colTelefono.setCellValueFactory(
+                new PropertyValueFactory<>("telefono")
+        );
+
+        btnRegistrar.setOnAction(evento -> {guardarVisitante();});
+        btnLimpiar.setOnAction(event -> {limpiar();});
+        btnVerReservas.setOnAction(evento -> {verReservas();});
+        listarVisitantes();
+
+        tblVisitantes.getSelectionModel().selectedItemProperty().addListener(
+                // Detecta cuando hago clic en una fila de la tabla y carga los datos de ese visitante en los campos
+                (obs, anterior, actual) -> {
+                    if (actual != null) {
+                        mostrarEnFormulario(actual);
+                    }
+                }
+        );
+    }
+
+
+    private void guardarVisitante() {
+
+        // Tomar los textos del TextField
+        String nombreApellido = txtNombreApellido.getText();
+        String rut = txtRut.getText();
+        String telefono = txtTelefono.getText();
+
+        // Validar que no esten vacios
+        if (nombreApellido.trim().isEmpty() || rut.trim().isEmpty() || telefono.trim().isEmpty()) {
+            mostrarError("rellena todos los campos");
+            return;
+        }
+        try  {
+            Visitante visitante = new Visitante(rut, nombreApellido , telefono);
+            daoVisitante.insertar(visitante);
+            mostrarExito("Visitante guardado");
+            limpiar();
+            listarVisitantes();
+
+
+
+        } catch (IllegalArgumentException e) {
+            mostrarError(e.getMessage());
+
+        } catch (PersistenciaException e) {
+            mostrarError(e.getMessage());
+        }
+    }
+
+
+
+    private void listarVisitantes(){
+        if (daoVisitante == null) {
+            tblVisitantes.getItems().clear();
+            return;
+        }
+        try {
+            ObservableList<Visitante> lista = FXCollections.observableArrayList(daoVisitante.obtenerTodos());
+            tblVisitantes.setItems(lista);
+        } catch (PersistenciaException e) {
+            tblVisitantes.getItems().clear();
+            mostrarError("Error al leer la informaciÃ³n: " + e.getMessage());
+        }
+    }
+
+    private void mostrarExito(String mensaje) {
+        mostrarMensaje(mensaje, "#eef5ec", "#a9cfa1", "#1e4620");
+    }
+
+    private void mostrarInfo(String mensaje) {
+        mostrarMensaje(mensaje, "#eef3f8", "#a8c1d9", "#1f3a56");
+    }
+
+    private void mostrarError(String mensaje) {
+        mostrarMensaje(mensaje, "#fbeeee", "#e0a3a3", "#8a1f1f");
+    }
+
+    private void mostrarMensaje(String mensaje, String fondo, String borde, String texto) {
+        lblMensaje.setStyle("-fx-padding: 8 10 8 10; -fx-background-color: " + fondo
+                + "; -fx-border-color: " + borde + "; -fx-text-fill: " + texto + ";");
+        lblMensaje.setText(mensaje);
+    }
+
+    private void limpiar(){
+        txtNombreApellido.setText("");
+        txtRut.setText("");
+        txtTelefono.setText("");
+    }
+
+
+    private void mostrarEnFormulario(Visitante visitante) {
+
+        txtNombreApellido.setText(visitante.getNombreCompleto());
+        txtRut.setText(visitante.getRut());
+        txtTelefono.setText(visitante.getTelefono());
+
+    }
+
+    private void verReservas() {
+
+        // Obtener visitante seleccionado
+        Visitante visitante = tblVisitantes.getSelectionModel().getSelectedItem();
+
+        if (visitante == null) {
+            mostrarInfo("Selecciona un visitante de la tabla.");
+            return;
+        }
+
+        // Comprobar inicializaciÃ³n del DAO
+        if (daoReserva == null) {
+            mostrarInfo("El DAO de reservas todavÃ­a no estÃ¡ inicializado.");
+            return;
+        }
+
+        try {
+
+            // Consultar reservas asociadas al RUT
+            List<ReservaServicio> reservas =
+                    daoReserva.obtenerPorVisitante(visitante.getRut());
+            if (reservas.isEmpty()) {
+                mostrarInfo("Este visitante no tiene reservas registradas.");
+                return;
+            }
+
+            // Construir informaciÃ³n de las reservas
+            StringBuilder mensaje = new StringBuilder();
+
+            for (ReservaServicio reserva : reservas) {
+
+                String tipoServicio;
+
+                if (reserva instanceof MesaCafe) {
+                    tipoServicio = "Mesa de cafÃ©";
+                } else if (reserva instanceof TallerCreativo) {
+                    tipoServicio = "Taller creativo";
+                } else {
+                    tipoServicio = "Servicio";
+                }
+                mensaje.append("CÃ³digo: ")
+                        .append(reserva.getCodigoReserva()).append("\n");
+                mensaje.append("Servicio: ")
+                        .append(tipoServicio).append("\n");
+                mensaje.append("Estado: ")
+                        .append(reserva.getEstado()).append("\n");
+                mensaje.append("DuraciÃ³n: ")
+                        .append(reserva.getDuracionBloques())
+                        .append(" bloques\n");
+                mensaje.append("Costo estimado: $")
+                        .append(String.format("%.0f", reserva.calcularCosto()))
+                        .append("\n");
+                mensaje.append("--------------------------------\n");
+            }
+
+            // Mostrar ventana con las reservas
+            Alert alerta = new Alert(Alert.AlertType.INFORMATION);
+
+            alerta.setTitle("Reservas del visitante");
+            alerta.setHeaderText(
+                    "Reservas de " + visitante.getNombreCompleto()
+            );
+            alerta.setContentText(mensaje.toString());
+            alerta.showAndWait();
+        } catch (PersistenciaException e) {
+
+            mostrarError("Error al consultar las reservas: " + e.getMessage());
+        }
+    }
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\dao\ReservaDao.java ===
+package org.example.cafeyoficio.dao;
+
+import org.example.cafeyoficio.bbdd.PersistenciaException;
+import org.example.cafeyoficio.modelo.ReservaServicio;
+
+import java.util.List;
+
+public interface ReservaDao {
+
+    //AQUI DEBE DE IR UNA SOLICITUD QUE PIDA LAS RESERVAS ASOSCIADAS A CADA VISITANTE.
+    public List<ReservaServicio> obtenerPorVisitante(String rut) throws PersistenciaException;
+
+    // NOTA ROMINA: doy por entendido a que se reiere que se obtiene las reservadas a un visitante con el rut
+
+        //AL PRINCIPIO TIENES QUE CREAR UNA LISTA PARA DSP SEA RETORNADA.
+
+        //UN EJEMPLO DE QUERY
+        /**
+         * SELECT *
+         * FROM T_RESERVA
+         * WHERE FK_RUT_VISITANTE = ?;
+         */
+        //AL FINAL DE ESTE METODO DEBE RETORNAR UNA LISTA CON LOS DATOS QUE ESTAN EN EL METODO DONDE SE CITA
+
+
+    public void insertar(ReservaServicio reserva) throws  PersistenciaException;
+
+    // NOTA ROMINA: doy por entendido que es regisrtrar una reserva con su visitante
+        //ESTE METODO DEBE registrar la reserva y su correspondiente relaciÃ³n con el visitante.
+        //LA CLASE DE RESERAVA TIENE IMCORPORADO DENTRO DE SUS DATOS UN VISITANTE DE CLASE VISITANTE.
+        //ASI QUE DE AHI SE PUEDE MANEJAR DIRECTAMENTE SITANDO SOLO RESERVA
+
+
+    public int contarReservasActivasPorTipo(String tipoDAO) throws PersistenciaException;
+
+    // NOTA ROMINA: doy por entendido que se trata de reservas activas existen para un tipo de reserva dado
+        //Este metodo MANEJAR EL LIMITE PARA CADA TIPO DE RESERVA
+        //AQUI UN EJEMPLO:
+        /**
+         *     SELECT COUNT(*)
+         *     FROM T_RESERVA
+         *     WHERE TIPO_RESERVA = ?
+         *     AND ESTADO IN ('SOLICITADA', 'CONFIRMADA', 'EN_CURSO')
+         */
+
+        //ESTE METODO AL FINAL DEBE DE RETORNAR UN NUMERO ENTERO
+
+
+    public String generarCodigoReserva() throws PersistenciaException;
+
+        //AQUI SE GENERA AUTOMATICAMENTE EL SIGUIENTE NUMERO CON EL FORMATO DE CODIGO
+        //ME RECOMENDO USAR ESTE SIGUENTE QUERY PARA PODER DAR FORMATO
+        /**
+         * SELECT
+         *     COALESCE(
+         *         MAX(CAST(SUBSTRING(CODIGO_RESERVA, 4) AS UNSIGNED)),
+         *         0
+         *     ) + 1 AS SIGUIENTE_NUMERO
+         * FROM T_RESERVA
+         * WHERE CODIGO_RESERVA REGEXP '^TC-[0-9]{4}$';
+         */
+        // este codigo moldea al siguente numero
+        // Si no te quedo claro esto lo estudie y te puedo decir como implementarlo
+        // Pero practicamente lo que hace es que lee el codigo de la base de datos: "TC-0002"
+        // Y registra al siguente numero con el adicional osea :"TC-0002"
+        //String codigo = String.format("TC-%04d", siguienteNumero);
+
+        public void actualizar(ReservaServicio reserva) throws  PersistenciaException;
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\dao\reservaDAOimpl.java ===
+package org.example.cafeyoficio.dao;
+
+import org.example.cafeyoficio.bbdd.PersistenciaException;
+import org.example.cafeyoficio.conexion.ConexionBD;
+import org.example.cafeyoficio.modelo.MesaCafe;
+import org.example.cafeyoficio.modelo.ReservaServicio;
+import org.example.cafeyoficio.modelo.TallerCreativo;
+import org.example.cafeyoficio.modelo.Visitante;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class reservaDAOimpl implements ReservaDao{
+
+    // obtener las reservas del visitante segun rut
+    @Override
+    public List<ReservaServicio> obtenerPorVisitante(String rut) throws PersistenciaException {
+        //crear lista
+        List<ReservaServicio> listas = new ArrayList<>();
+
+        // realizar consulta
+        // selecciona todas las columnas de reserva filtrando solo por rut
+        String sql = "SELECT * FROM reserva WHERE rut_visitante = ?";
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+        PreparedStatement ps = conexion.prepareStatement(sql)){
+
+            // ereemplazar el signo por el rut recibido
+            ps.setString(1, rut);
+
+            // ejecutar la consulta
+            try (ResultSet rs = ps.executeQuery()){
+                while (rs.next()){
+
+                    // declarar variable para guardar el objeto
+                    ReservaServicio reserva;
+
+                    // si es mesa cafe:
+                    // public MesaCafe(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes,
+                    //                 String sector, Boolean incluyeDegustacion, int cantidadPersonasDegustacion, Visitante visitante) {
+                    //        super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes, visitante);
+                    //        setSector(sector);
+                    //        setIncluyeDegustacion(incluyeDegustacion);
+                    //        setCantidadPersonasDegustacion(cantidadPersonasDegustacion);
+                    //    }
+                    if ("MESA_CAFE".equals(rs.getString("tipo_reserva"))){
+                        String rutVisitante = rs.getString("rut_visitante");
+                        Visitante visitante = new Visitante();
+                        visitante.setRut(rutVisitante);
+
+                        reserva = new MesaCafe(
+                                rs.getString("codigo_reserva"),
+                                rs.getString("franja_horaria"),
+                                rs.getInt("duracion_bloques"),
+                                rs.getInt("cantidad_acompanantes"),
+                                rs.getString("sector"),
+                                rs.getBoolean("incluye_degustacion"),
+                                rs.getInt("cant_personas_degus"),
+                                visitante);
+                    }else{
+                        // public TallerCreativo(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes, String tematica, int cantidadKitsMateriales, Visitante visitante) {
+                        //        super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes, visitante);
+                        //        setCantidadKitsMateriales(cantidadKitsMateriales);
+                        //        setTematica(tematica);
+                        //    }
+                        String rutVisitante = rs.getString("rut_visitante");
+                        Visitante visitante = new Visitante();
+                        visitante.setRut(rutVisitante);
+
+                        reserva = new TallerCreativo(
+                                rs.getString("codigo_reserva"),
+                                rs.getString("franja_horaria"),
+                                rs.getInt("duracion_bloques"),
+                                rs.getInt("cantidad_acompanantes"),
+                                rs.getString("tematica"),
+                                rs.getInt("cantidad_kits_materiales"),
+                                visitante);
+
+                    }
+                    listas.add(reserva);
+                }
+                return listas;
+            }
+
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al obtener por visitante: " + e.getMessage());
+        }
+
+    }
+
+    @Override
+    public void insertar(ReservaServicio reserva) throws PersistenciaException {
+
+        // generar las consulta
+        String sql = "INSERT INTO reserva (codigo_reserva, rut_visitante, tipo_reserva, franja_horaria, "+
+                "duracion_bloques, cantidad_acompanantes, estado, sector, incluye_degustacion, " +
+                "cant_personas_degus, tematica, cantidad_kits_materiales)"+
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+        // Abrir conexion
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+            PreparedStatement ps = conexion.prepareStatement(sql)){
+
+            // cargar datos comunes
+            ps.setString(1, reserva.getCodigoReserva());
+            ps.setString(2, reserva.getVisitante().getRut());
+            // aun no cargo el 3 porque es tipo reserva
+            ps.setString(4, reserva.getFranjaHoraria());
+            ps.setInt(5, reserva.getDuracionBloques());
+            ps.setInt(6, reserva.getCantidadAcompanantes());
+            ps.setString(7, reserva.getEstado().name());
+
+            // dependiendo el tipo
+
+            if (reserva instanceof MesaCafe mesaCafe){
+
+                ps.setString(3, "MESA_CAFE");
+                ps.setString(8, mesaCafe.getSector());
+                ps.setBoolean(9, mesaCafe.isIncluyeDegustacion());
+                ps.setInt(10, mesaCafe.getCantidadPersonasDegustacion());
+
+                // atributos que quedan nulos
+                ps.setNull(11, Types.VARCHAR);
+                ps.setNull(12, Types.INTEGER);
+
+            } else if (reserva instanceof TallerCreativo tallerCreativo) {
+                ps.setString(3, "TALLER_CREATIVO");
+
+                // ATRIBUTOS NULL
+                ps.setNull(8, Types.VARCHAR);
+                ps.setNull(9, Types.BOOLEAN);
+                ps.setNull(10, Types.INTEGER);
+
+                ps.setString(11, tallerCreativo.getTematica());
+                ps.setInt(12, tallerCreativo.getCantidadKitsMateriales());
+
+            }
+
+            // ejecutar
+
+            ps.executeUpdate();
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al obtener por insertar: " + e.getMessage());
+        }
+
+    }
+
+    // cuantas reservas activas hay
+    @Override
+    public int contarReservasActivasPorTipo(String tipoDAO) throws PersistenciaException {
+        int total = 0;
+
+        // SELECT COUNT SIRVE PARA COBTAR CUANTAS FILAS CUMPLEN LA CONDICION
+        String sql = "SELECT COUNT(*) FROM reserva WHERE tipo_reserva = ? "+
+                "AND estado IN ('SOLICITADA', 'CONFIRMADA', 'EN_CURSO')";
+
+        // ABRIR CONEXION
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conexion.prepareStatement(sql)){
+            // remplazar el ? por el dato
+            ps.setString(1, tipoDAO);
+
+            // ejecutar consulta
+            try (ResultSet rs = ps.executeQuery()){
+                if(rs.next()){
+                    total = rs.getInt(1); // leer columna 1
+                }
+            }
+
+            return total;
+
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al obtener por contar reservas: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public String generarCodigoReserva() throws PersistenciaException {
+
+        int siguienteNum = 1;
+        String sql = "SELECT MAX(CAST(SUBSTRING(CODIGO_RESERVA, 4) AS UNSIGNED))" +
+                " FROM reserva WHERE CODIGO_RESERVA REGEXP '^TC-[0-9]{4}$';";
+
+        // abrir conexion
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conexion.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()){
+
+            // verificar si existe algun registro, al num max le sumamos uno
+            if (rs.next()){
+                int ultimoNum = rs.getInt(1);
+                siguienteNum = ultimoNum + 1;
+            }
+
+            // dar el formato de 4 digitos
+            // String.format es para darle formato a un texto combinando palabras fijas con variables
+            return String.format("TC-%04d", siguienteNum);
+
+
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al obtener por generar codigo: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void actualizar(ReservaServicio reserva) throws PersistenciaException {
+
+    }
+
+    private int obtener_tipo(ReservaServicio reserva){
+        if (reserva instanceof MesaCafe){
+            return 1;
+        }
+        return 2;
+    }
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\dao\VisitanteDao.java ===
+package org.example.cafeyoficio.dao;
+
+import org.example.cafeyoficio.bbdd.PersistenciaException;
+import org.example.cafeyoficio.modelo.ReservaServicio;
+import org.example.cafeyoficio.modelo.Visitante;
+
+import java.util.List;
+
+// tengo que hacerla interface para hacer las implementaciones
+public interface VisitanteDao{
+
+
+    //Metodo del dao para obtener los datos, aqui hace falta una solicitud sql para mandarlo a la tabla de visitantes ingresados
+    //Quary con select
+
+    public List<Visitante> obtenerTodos() throws PersistenciaException;
+
+    //Metodo para ingresar un visitante en la vase de datos. aqui manejas directamente con la clase con los metos getters
+    public void insertar(Visitante visitante) throws  PersistenciaException;
+
+
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\dao\visitanteDAOimpl.java ===
+package org.example.cafeyoficio.dao;
+
+import org.example.cafeyoficio.bbdd.PersistenciaException;
+import org.example.cafeyoficio.conexion.ConexionBD;
+import org.example.cafeyoficio.modelo.Visitante;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
+public class visitanteDAOimpl implements VisitanteDao {
+
+
+    @Override
+    public List<Visitante> obtenerTodos() throws PersistenciaException {
+
+        // realizar la consulta
+        String sql = "SELECT rut, nombre_completo, telefono" +
+                " FROM visitante ORDER BY nombre_completo";
+
+        // crear la lista
+        List<Visitante> visitantes = new ArrayList<>();
+
+        // Abrir conexion
+        try (Connection conexion = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conexion.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            // recorrer cada registro:
+            //rut              VARCHAR(12)   NOT NULL,
+            //nombre_completo  VARCHAR(120)  NOT NULL,
+            //telefono         VARCHAR(9)    NOT NULL,
+            while (rs.next()) {
+                Visitante visitante = new Visitante(
+                        rs.getString("rut"),
+                        rs.getString("nombre_completo"),
+                        rs.getString("telefono"));
+
+                visitantes.add(visitante);
+            }
+            return visitantes;
+
+
+        } catch (SQLException e) {
+            throw new PersistenciaException("Error a obtener visitantes: " + e.getMessage());
+        }
+
+    }
+
+    @Override
+    public void insertar(Visitante visitante) throws PersistenciaException {
+        // realizar la consulta
+        String sql = "INSERT INTO visitante (rut, nombre_completo, telefono) " +
+                "VALUES (?, ?, ?)";
+
+        // realizar conexion
+        try (Connection conexion = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conexion.prepareStatement(sql)) {
+
+            // remplazar ? por el orden de los datos
+            ps.setString(1, visitante.getRut());
+            ps.setString(2, visitante.getNombreCompleto());
+            ps.setString(3, visitante.getTelefono());
+
+            // insert a la bd
+            ps.executeUpdate();
+
+        } catch (SQLException e) {
+            throw new PersistenciaException("Error a insertar visitantes: " + e.getMessage());
+        }
+    }
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\modelo\EstadoReserva.java ===
+package org.example.cafeyoficio.modelo;
+
+
+public enum EstadoReserva {
+    // es un tipo especial de clase que sirve para representar una lista cerrada
+    // y fija de constantes (valores que no cambian y no admiten texto libre).
+    // Ocupamos esta propuesta para no usar string y tener errores humanos
+    SOLICITADA,
+    CONFIRMADA,
+    EN_CURSO,
+    COMPLETADA
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\modelo\MesaCafe.java ===
+package org.example.cafeyoficio.modelo;
+
+public class MesaCafe extends ReservaServicio{
+
+
+    //Cree las validaciones dentro de cada setter de forma individual en el caso se haga un cambio de forma idividual
+    //El metodo validar realiza todas las validaciones de una para poder verificar al momento de ingresar la clase
+
+    // atributos
+    private String sector;
+    private boolean incluyeDegustacion;
+    private int cantidadPersonasDegustacion;
+
+
+
+    public MesaCafe(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes,
+                    String sector, Boolean incluyeDegustacion, int cantidadPersonasDegustacion, Visitante visitante) {
+        super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes, visitante);
+        setSector(sector);
+        setIncluyeDegustacion(incluyeDegustacion);
+        setCantidadPersonasDegustacion(cantidadPersonasDegustacion);
+    }
+
+    //GETTERS
+    public String getSector (){ return sector;}
+
+    public boolean isIncluyeDegustacion(){ return incluyeDegustacion;}
+
+    public int getCantidadPersonasDegustacion (){return cantidadPersonasDegustacion;}
+
+    //SETTERS
+    public void setSector(String sector){
+        if(sector == null || (!sector.equals("ventanales") && !sector.equals("barra") && !sector.equals("salon"))){
+            throw new IllegalArgumentException("Los sectores disponibles deben de ser solo ventana, salon o barra");
+        }else{
+            this.sector = sector;
+        }
+
+    }
+
+    public void setIncluyeDegustacion(Boolean incluyeDegustacion){
+        this.incluyeDegustacion = incluyeDegustacion;
+    }
+
+    public void setCantidadPersonasDegustacion(int cantidadPersonasDegustacion){
+
+        if (cantidadPersonasDegustacion < 0 || cantidadPersonasDegustacion > cantidadAcompanantes + 1){
+            throw new IllegalArgumentException
+                    ("La cantidad de personas de degustacion debe ser menor a la cantidad de acompaÃ±antes");
+        }else{
+            this.cantidadPersonasDegustacion = cantidadPersonasDegustacion;
+        }
+
+    }
+
+
+    @Override
+    public double calcularCosto() {
+
+        return (duracionBloques * 4500) +
+                (sector.equals("ventanales") ? 2000 : 0) +
+                (3500 * cantidadPersonasDegustacion) ;
+    }
+
+
+    @Override
+    public void validarCondiciones() {
+
+        // Validar sector
+        if (sector == null ||
+                (!sector.equals("ventanales") &&
+                        !sector.equals("barra") &&
+                        !sector.equals("salon"))) {
+
+            throw new IllegalArgumentException(
+                    "El sector seleccionado no es vÃ¡lido."
+            );
+        }
+
+        // Validar duraciÃ³n
+        if (duracionBloques < 1 || duracionBloques > 6) {
+            throw new IllegalArgumentException(
+                    "La duraciÃ³n debe estar entre 1 y 6 bloques."
+            );
+        }
+
+        // Validar acompaÃ±antes
+        if (cantidadAcompanantes < 1 || cantidadAcompanantes > 4) {
+            throw new IllegalArgumentException(
+                    "La cantidad de acompaÃ±antes debe estar entre 1 y 4."
+            );
+        }
+
+        // Validar degustaciÃ³n
+        int totalAsistentes = cantidadAcompanantes + 1;
+
+        if (incluyeDegustacion) {
+
+            if (cantidadPersonasDegustacion < 1 ||
+                    cantidadPersonasDegustacion > totalAsistentes) {
+
+                throw new IllegalArgumentException(
+                        "La cantidad de personas con degustaciÃ³n no es vÃ¡lida."
+                );
+            }
+
+        } else {
+
+            if (cantidadPersonasDegustacion != 0) {
+                throw new IllegalArgumentException(
+                        "Si no incluye degustaciÃ³n, la cantidad debe ser 0."
+                );
+            }
+        }
+    }
+
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\modelo\ReservaServicio.java ===
+package org.example.cafeyoficio.modelo;
+
+public abstract class ReservaServicio implements  Tarifable{
+
+    // atributos protected para que sean accesibles para las clases hijas
+    protected String codigoReserva, franjaHoraria;
+    protected int duracionBloques, cantidadAcompanantes;
+    protected EstadoReserva estado;
+    protected Visitante visitante;
+
+
+        // Constructor
+        public ReservaServicio(String codigoReserva, String franjaHoraria,
+                               int duracionBloques, int cantidadAcompanantes, Visitante visitante) {
+            // El constructor lo arme a base de los setters para poder manejar los errores
+            // Para luego manejarlos afuera en el controller en el caso de que un dato este mal ingresado
+            setCodigoReserva(codigoReserva);
+            setFranjaHoraria(franjaHoraria);
+            setDuracionBloques(duracionBloques);
+            setCantidadAcompanantes(cantidadAcompanantes);
+            setVisitante(visitante);
+            this.estado = EstadoReserva.SOLICITADA;
+        }
+
+        // Getters
+        public String getCodigoReserva() {
+            return codigoReserva;
+        }
+
+        public String getFranjaHoraria() {
+            return franjaHoraria;
+        }
+
+        public int getDuracionBloques() {
+            return duracionBloques;
+        }
+
+        public int getCantidadAcompanantes() {
+            return cantidadAcompanantes;
+        }
+
+        public EstadoReserva getEstado() {
+            return estado;
+        }
+
+        // Setters
+        public void setCodigoReserva(String codigoReserva) {
+            // La funcion matches permite verificar el formato de de una cadefa de texto
+            // Aqui un link donde lei como usarlo
+            // https://www-geeksforgeeks-org.translate.goog/java/string-matches-method-in-java-with-examples/?_x_tr_sl=en&_x_tr_tl=es&_x_tr_hl=es&_x_tr_pto=tc&_x_tr_hist=true
+            if (codigoReserva == null || !codigoReserva.matches("TC-\\d{4}")) {
+                throw new IllegalArgumentException(
+                        "El cÃ³digo debe tener el formato TC-0000."
+                );
+            }
+            this.codigoReserva = codigoReserva;
+        }
+
+        public void setFranjaHoraria(String franjaHoraria) {
+
+            // validar que solo acepte maÃ±ana, tarde o noche. IGNORANDO MAYUS
+            if (franjaHoraria == null ||
+                    !(franjaHoraria.equalsIgnoreCase("maÃ±ana") ||
+                            franjaHoraria.equalsIgnoreCase("tarde") ||
+                            franjaHoraria.equalsIgnoreCase("noche"))) {
+
+                throw new IllegalArgumentException(
+                        "La franja horaria debe ser maÃ±ana, tarde o noche."
+                );
+            }
+            this.franjaHoraria = franjaHoraria;
+        }
+
+        public void setDuracionBloques(int duracionBloques) {
+
+            // validar numero entre el 1 y el 6
+            if (duracionBloques < 1 || duracionBloques > 6) {
+                throw new IllegalArgumentException(
+                        "La duraciÃ³n debe estar entre 1 y 6 bloques."
+                );
+            }
+            this.duracionBloques = duracionBloques;
+        }
+
+        public void setCantidadAcompanantes(int cantidadAcompanantes) {
+
+            // validar entre 1 y 4
+            if (cantidadAcompanantes < 1 || cantidadAcompanantes > 4) {
+                throw new IllegalArgumentException(
+                        "La cantidad de acompaÃ±antes debe estar entre 1 y 4."
+                );
+            }
+            this.cantidadAcompanantes = cantidadAcompanantes;
+        }
+
+
+        //Se me olvido coloar el set del visitante para que quede asociado a la resrerva
+        public void setVisitante(Visitante visitante) {
+            if  (visitante == null) {
+                throw new IllegalArgumentException("Visitante no debe ser nulo.");
+            }
+            this.visitante = visitante;
+        }
+
+        public Visitante getVisitante(){ return visitante;}
+
+        // Setter de Estado (necesario para avanzar el estado o cargarlo desde la BD)
+        public void setEstado(EstadoReserva estado) {
+            if (estado == null) {
+                throw new IllegalArgumentException("El estado de la reserva no puede ser nulo.");
+            }
+            this.estado = estado;
+        }
+
+
+    @Override
+    public abstract double calcularCosto();
+    @Override
+    public abstract void validarCondiciones();
+
+
+}
+
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\modelo\TallerCreativo.java ===
+package org.example.cafeyoficio.modelo;
+
+public class TallerCreativo extends ReservaServicio{
+
+    // atributos
+    private String tematica;
+    private int cantidadKitsMateriales;
+
+    public TallerCreativo(String codigoReserva, String franjaHoraria, int duracionBloques, int cantidadAcompanantes, String tematica, int cantidadKitsMateriales, Visitante visitante) {
+        super(codigoReserva, franjaHoraria, duracionBloques, cantidadAcompanantes, visitante);
+        setCantidadKitsMateriales(cantidadKitsMateriales);
+        setTematica(tematica);
+    }
+
+    //GETTERS AAA AA  DFASDJKF
+    public String getTematica(){ return tematica; }
+
+    public int getCantidadKitsMateriales(){ return  cantidadKitsMateriales; }
+
+
+    //SETTERS
+    public void setTematica(String tematica){
+        if(tematica == null || (!tematica.equals("ceramica") && !tematica.equals("reposteria") && !tematica.equals("ilustracion"))){
+            throw new IllegalArgumentException("El campo de tematica solamente puede ser ceramica, reposteria o ilustracion");
+        }
+        this.tematica = tematica;
+    }
+
+    public void setCantidadKitsMateriales(int cantidadKitsMateriales){
+        if (cantidadKitsMateriales < 1 || cantidadKitsMateriales > 4){
+            throw new IllegalArgumentException("La cantidad de materiales ingresados debe ser de 1 hasta 4");
+        }
+        this.cantidadKitsMateriales = cantidadKitsMateriales;
+    }
+
+
+
+
+    @Override
+    public double calcularCosto() {
+        return (5500 * duracionBloques) +
+                (2500 * cantidadKitsMateriales) +
+                (tematica.equals("ceramica") ? 2000 : 0);
+    }
+
+    @Override
+    public void validarCondiciones() {
+
+        // Validar temÃ¡tica
+        if (tematica == null ||
+                // validar que solo acepte ceramica, reposteria e ilustracion IGNORANDO MAYUS
+                (!tematica.equalsIgnoreCase("ceramica") &&
+                        !tematica.equalsIgnoreCase("reposteria") &&
+                        !tematica.equalsIgnoreCase("ilustracion"))) {
+
+            throw new IllegalArgumentException(
+                    "La temÃ¡tica debe ser cerÃ¡mica, reposterÃ­a o ilustraciÃ³n."
+            );
+        }
+
+        // Validar cantidad de kits
+        if (cantidadKitsMateriales < 1 || cantidadKitsMateriales > 4) {
+            throw new IllegalArgumentException(
+                    "La cantidad de kits debe estar entre 1 y 4."
+            );
+        }
+
+        // Validar duraciÃ³n
+        if (duracionBloques < 1 || duracionBloques > 6) {
+            throw new IllegalArgumentException(
+                    "La duraciÃ³n debe estar entre 1 y 6 bloques."
+            );
+        }
+
+        // Validar acompaÃ±antes
+        if (cantidadAcompanantes < 1 || cantidadAcompanantes > 4) {
+            throw new IllegalArgumentException(
+                    "La cantidad de acompaÃ±antes debe estar entre 1 y 4."
+            );
+        }
+    }
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\modelo\Tarifable.java ===
+package org.example.cafeyoficio.modelo;
+
+public interface Tarifable {
+    public double calcularCosto();
+    public void validarCondiciones();
+
+
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\modelo\Visitante.java ===
+package org.example.cafeyoficio.modelo;
+
+public class Visitante {
+
+    // atributos
+    private String rut, nombreCompleto, telefono;
+
+    // constructor vacio
+    public Visitante(){
+
+    }
+
+    //Contructor
+    public Visitante(String rut, String nombreCompleto, String telefono){
+        setRut(rut);
+        setNombreCompleto(nombreCompleto);
+        setTelefono(telefono);
+    }
+
+    // getters
+
+    public String getRut() { return rut; }
+
+    public String getNombreCompleto() { return nombreCompleto; }
+
+    public String getTelefono() { return telefono; }
+
+    // setters
+    public void setRut(String rut) {
+        // verificar que no este nulo ni vacio
+        if (rut == null || rut.trim().isEmpty()) {
+            throw new IllegalArgumentException("El RUT es obligatorio.");
+        }
+
+        // quita puntos y guiones, lo dejamos en mayus
+        String rutLimpio = rut.trim().replace(".", "").replace("-", "")
+                .toUpperCase();
+
+        // expresiÃ³n regular (Regex) para revisar de una sola vez si un texto cumple con un
+        // formato especÃ­fico, es como una plantilla
+        if (!rutLimpio.matches("\\d{7,8}[0-9K]")) {
+            // \d significa "cualquier dÃ­gito numÃ©rico" del 0 al 9
+            // {7,8} significa "mÃ­nimo 7 veces y mÃ¡ximo 8 veces"
+            // los [] = un solo carÃ¡cter que sea cualquiera de los que estÃ¡n adentro
+            // exige un nÃºmero del 0 al 9 o la letra K
+
+            throw new IllegalArgumentException(
+                    "El formato del RUT no es vÃ¡lido."
+            );
+        }
+        this.rut = rutLimpio.substring(0, rutLimpio.length() - 1)
+                + "-" + rutLimpio.charAt(rutLimpio.length() - 1);
+    }
+
+    public void setNombreCompleto(String nombreCompleto) {
+
+        // validar que no este vacio
+        if (nombreCompleto == null || nombreCompleto.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "El nombre completo es obligatorio.");
+        }
+        this.nombreCompleto = nombreCompleto.trim();
+    }
+
+    public void setTelefono(String telefono) {
+
+        // validar que tenga exactamente 9 digitos
+        if (telefono == null || !telefono.trim().matches("\\d{9}")) {
+            throw new IllegalArgumentException(
+                    "El telÃ©fono debe contener exactamente 9 dÃ­gitos numÃ©ricos."
+            );
+        }
+        this.telefono = telefono.trim();
+    }
+
+
+
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\Inicio.java ===
+package org.example.cafeyoficio;
+
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+
+import java.io.IOException;
+
+public class Inicio extends Application {
+
+    @Override
+    public void start(Stage stage) throws IOException {
+
+        FXMLLoader fxmlLoader = new FXMLLoader(
+                Inicio.class.getResource(
+                        "/org/example/cafeyoficio/MenuPrincipal.fxml"));
+
+        Scene scene = new Scene(fxmlLoader.load());
+
+        stage.setTitle("CafÃ© y Oficio");
+        stage.setScene(scene);
+        stage.show();
+    }
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\org\example\cafeyoficio\Launcher.java ===
+package org.example.cafeyoficio;
+
+import javafx.application.Application;
+
+public class Launcher {
+    public static void main(String[] args) {
+        Application.launch(Inicio.class, args);
+    }
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\java\module-info.java ===
+module org.example.cafeyoficio {
+
+    requires javafx.controls;
+    requires javafx.fxml;
+    requires java.sql;
+
+    exports org.example.cafeyoficio;
+
+    opens org.example.cafeyoficio to javafx.fxml;
+    opens org.example.cafeyoficio.controladores to javafx.fxml;
+    opens org.example.cafeyoficio.modelo to javafx.base;
+}
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\resources\org\example\cafeyoficio\consultarReservas.fxml ===
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<VBox spacing="15.0" style="-fx-background-color: #42302D;" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.ConsultarReservasControlador">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
+
+    <!-- Encabezado -->
+    <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <Label text="Consulta y GestiÃ³n de Reservas - CafÃ© y Oficio" textFill="WHITE">
+            <font>
+                <Font name="System Bold" size="20.0" />
+            </font>
+        </Label>
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="btnVolver"  text="Volver al MenÃº" />
+    </HBox>
+
+    <!-- Barra de Filtros en Tiempo Real (RF3 + Variante I3) -->
+    <HBox alignment="CENTER_LEFT" spacing="15.0">
+        <Label text="Buscar (CÃ³digo o RUT):" textFill="WHITE" />
+        <TextField fx:id="txtBuscar" prefWidth="220.0" promptText="Ej: TC-0001 o 12345678-9" />
+
+        <Label text="Filtrar por Tipo:" textFill="WHITE" />
+        <ComboBox fx:id="cmbFiltroTipo" prefWidth="180.0" />
+    </HBox>
+
+    <!-- Tabla de Reservas (RF2) -->
+    <TableView fx:id="tablaReservas" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colCodigo" prefWidth="100.0" text="CÃ³digo" />
+            <TableColumn fx:id="colTipo" prefWidth="140.0" text="Tipo Servicio" />
+            <TableColumn fx:id="colVisitante" prefWidth="190.0" text="Visitante (RUT / Nombre)" />
+            <TableColumn fx:id="colFranja" prefWidth="100.0" text="Franja" />
+            <TableColumn fx:id="colDetalle" prefWidth="210.0" text="Detalle Servicio" />
+            <TableColumn fx:id="colEstado" prefWidth="110.0" text="Estado" />
+            <TableColumn fx:id="colCosto" prefWidth="110.0" text="Costo ($)" />
+        </columns>
+    </TableView>
+
+    <!-- Barra Inferior: Indicadores Permanentes (I4) y Botones de AcciÃ³n (RF4, RF5, C6) -->
+    <HBox alignment="CENTER_LEFT" spacing="15.0">
+        <VBox spacing="3.0">
+            <Label fx:id="lblCantidad" style="-fx-font-weight: bold;" text="Reservas mostradas: 0" />
+            <Label fx:id="lblTotalCosto" style="-fx-font-weight: bold;" text="Total estimado: $0" />
+        </VBox>
+
+        <Region HBox.hgrow="ALWAYS" />
+
+        <Button fx:id="btnAvanzarEstado"  text="Avanzar Estado" />
+        <Button fx:id="btnEditar" text="Editar Seleccionada" />
+        <Button fx:id="btnEliminar" text="Eliminar" />
+    </HBox>
+</VBox>
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\resources\org\example\cafeyoficio\hello-view.fxml ===
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<?import javafx.scene.control.Button?>
+<VBox alignment="CENTER" spacing="20.0" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.example.cafeyoficio.HelloController">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+
+    <Label fx:id="welcomeText"/>
+    <Button text="Hello!" onAction="#onHelloButtonClick"/>
+</VBox>
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\resources\org\example\cafeyoficio\MenuPrincipal.fxml ===
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<AnchorPane prefHeight="400.0" prefWidth="600.0" style="-fx-background-color: #EA662C;" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.MenuPrincipalControlador">
+   <children>
+      <Pane layoutX="147.0" layoutY="14.0" prefHeight="43.0" prefWidth="306.0" style="-fx-background-color: #42302D; -fx-border-radius: 15; -fx-background-radius: 15;">
+         <children>
+            <Label contentDisplay="CENTER" layoutX="66.0" prefHeight="43.0" prefWidth="174.0" text="CafÃ© y Oficio" textAlignment="RIGHT" textFill="#efe3c4">
+               <font>
+                  <Font name="Ramo de Jazmin" size="24.0" />
+               </font>
+            </Label>
+         </children>
+      </Pane>
+      <Button fx:id="btnRegistrarVisitante" alignment="BOTTOM_CENTER" layoutX="87.0" layoutY="141.0" mnemonicParsing="false" prefHeight="83.0" prefWidth="174.0" style="-fx-background-color: #26422A;" text="Registrar visitante" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="16.0" />
+         </font>
+      </Button>
+      <ImageView mouseTransparent="true" fitHeight="37.0" fitWidth="53.0" layoutX="156.0" layoutY="156.0" pickOnBounds="true" preserveRatio="true">
+         <image>
+            <Image url="@../../../imagenes/icon_registrar_visitante.png" />
+         </image>
+      </ImageView>
+      <Button fx:id="btnNuevaReserva" alignment="BOTTOM_CENTER" layoutX="320.0" layoutY="141.0" mnemonicParsing="false" prefHeight="83.0" prefWidth="174.0" style="-fx-background-color: #26422A;" text="nueva reserva" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="16.0" />
+         </font>
+      </Button>
+      <Button fx:id="btnConsultarReservas" alignment="BOTTOM_CENTER" layoutX="154.0" layoutY="239.0" mnemonicParsing="false" prefHeight="83.0" prefWidth="258.0" style="-fx-background-color: #26422A;" text="consultar reservas" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="16.0" />
+         </font>
+      </Button>
+      <ImageView mouseTransparent="true" fitHeight="37.0" fitWidth="57.0" layoutX="394.0" layoutY="156.0" pickOnBounds="true" preserveRatio="true">
+         <image>
+            <Image url="@../../../imagenes/icon_nueva_reserva.png" />
+         </image>
+      </ImageView>
+      <ImageView mouseTransparent="true" fitHeight="37.0" fitWidth="57.0" layoutX="265.0" layoutY="253.0" pickOnBounds="true" preserveRatio="true">
+         <image>
+            <Image url="@../../../imagenes/icon_consultar_reservas.png" />
+         </image>
+      </ImageView>
+   </children>
+</AnchorPane>
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\resources\org\example\cafeyoficio\nuevaReserva.fxml ===
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<AnchorPane prefHeight="435.0" prefWidth="648.0" style="-fx-background-color: #42302D;" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.NuevaReservaControlador">
+   <children>
+      <Label layoutX="36.0" layoutY="134.0" text="Visitante registrado" textFill="#ea662c">
+         <font>
+            <Font name="Ramo de Rosas" size="15.0" />
+         </font></Label>
+      <ComboBox fx:id="cmbVisitante" layoutX="36.0" layoutY="152.0" prefHeight="26.0" prefWidth="162.0" promptText="Selecciona un visitante" />
+      <Label layoutX="35.0" layoutY="190.0" text="Duracion (Bloques de 30 mins)" textFill="#ea662c">
+         <font>
+            <Font name="Ramo de Rosas" size="15.0" />
+         </font></Label>
+      <Spinner fx:id="spnBloquesDuracion" layoutX="36.0" layoutY="212.0" prefHeight="26.0" prefWidth="71.0" />
+      <Label layoutX="36.0" layoutY="251.0" text="Cantidad AcompaÃ±antes" textFill="#ea662c">
+         <font>
+            <Font name="Ramo de Rosas" size="15.0" />
+         </font></Label>
+      <Spinner fx:id="spnCantAcompanantes" layoutX="36.0" layoutY="269.0" prefHeight="26.0" prefWidth="71.0" />
+      <Label layoutX="36.0" layoutY="303.0" text="Franja Horaria" textFill="#ea662c">
+         <font>
+            <Font name="Ramo de Rosas" size="15.0" />
+         </font></Label>
+      <ComboBox fx:id="cmbFranjaHoraria" layoutX="35.0" layoutY="321.0" prefHeight="26.0" prefWidth="162.0" />
+      <BorderPane prefHeight="39.0" prefWidth="634.0" style="-fx-background-color: #EA662C;">
+         <left>
+            <Label prefHeight="39.0" prefWidth="311.0" text="   Reserva de mesa" textFill="#efe3c4" BorderPane.alignment="CENTER">
+               <font>
+                  <Font name="Ramo de Rosas" size="30.0" />
+               </font></Label>
+         </left></BorderPane>
+      <AnchorPane fx:id="apMesaCafe" layoutX="250.0" layoutY="62.0" prefHeight="144.0" prefWidth="351.0" style="-fx-background-color: #EFE3C4; -fx-background-radius: 23; -fx-border-radius: 23;">
+         <children>
+            <Label layoutX="26.0" layoutY="14.0" text="Mesa CafÃ©" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="22.0" />
+               </font></Label>
+            <ComboBox fx:id="cmbSector" layoutX="123.0" layoutY="48.0" prefHeight="26.0" prefWidth="162.0" />
+            <Spinner fx:id="spnCantDegustacion" layoutX="205.0" layoutY="104.0" prefHeight="7.0" prefWidth="55.0" />
+            <CheckBox fx:id="chkIncluyeDegustacion" layoutX="22.0" layoutY="106.0" mnemonicParsing="false" text="Incluir Degustacion" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></CheckBox>
+            <Label layoutX="35.0" layoutY="51.0" text="Sector" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></Label>
+            <Label layoutX="163.0" layoutY="80.0" text="Personas con degustacion" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></Label>
+         </children></AnchorPane>
+      <AnchorPane fx:id="apTallerCreativo" layoutX="250.0" layoutY="217.0" prefHeight="144.0" prefWidth="351.0" style="-fx-background-color: #EFE3C4; -fx-background-radius: 23; -fx-border-radius: 23;">
+         <children>
+            <Label layoutX="23.0" layoutY="6.0" text="Taller Creativo" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="22.0" />
+               </font></Label>
+            <Label layoutX="37.0" layoutY="41.0" text="Tematica" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></Label>
+            <ComboBox fx:id="cmbTematica" layoutX="130.0" layoutY="37.0" prefWidth="150.0" />
+            <Spinner fx:id="spnCantMateriales" layoutX="217.0" layoutY="91.0" prefHeight="18.0" prefWidth="62.0" />
+            <Label layoutX="37.0" layoutY="94.0" text="Cantidad materiales" textFill="#26422a">
+               <font>
+                  <Font name="Ramo de Rosas" size="15.0" />
+               </font></Label>
+         </children></AnchorPane>
+      <ComboBox fx:id="cmbTipoReserva" layoutX="37.0" layoutY="92.0" prefHeight="26.0" prefWidth="162.0" />
+      <Label layoutX="37.0" layoutY="62.0" text="Tipo de reserva" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="18.0" />
+         </font>
+      </Label>
+      <Label fx:id="lblCostoAprox" layoutX="275.0" layoutY="373.0" prefHeight="30.0" prefWidth="301.0" text="Costo aproximado:" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="23.0" />
+         </font>
+      </Label>
+      <Button fx:id="btnRegistrar" layoutX="31.0" layoutY="369.0" mnemonicParsing="false" prefHeight="39.0" prefWidth="81.0" style="-fx-background-color: #EA662C;" text="REGISTRAR" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="13.0" />
+         </font>
+      </Button>
+      <Button fx:id="btnLimpiar" layoutX="128.0" layoutY="369.0" mnemonicParsing="false" prefHeight="39.0" prefWidth="81.0" style="-fx-background-color: #EA662C;" text="LIMPIAR" textFill="#efe3c4">
+         <font>
+            <Font name="Ramo de Rosas" size="13.0" />
+         </font>
+      </Button>
+   </children>
+</AnchorPane>
+
+=== C:\Users\johge\Desktop\EXAMEN\CafeYOficio\src\main\resources\org\example\cafeyoficio\registrarVisitante.fxml ===
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<AnchorPane prefHeight="352.0" prefWidth="660.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.RegistrarVisitanteControlador">
+   <children>
+      <Label layoutX="174.0" layoutY="25.0" text="REGISTRAR VISITANTE" />
+      <Label layoutX="53.0" layoutY="84.0" prefHeight="18.0" prefWidth="30.0" text="rut:" />
+      <TextField fx:id="txtRut" layoutX="53.0" layoutY="102.0" promptText="12.345.678-9" />
+      <TextField fx:id="txtNombreApellido" layoutX="54.0" layoutY="162.0" prefHeight="26.0" prefWidth="210.0" promptText="Ingrese nombre completo y apellido" />
+      <TextField fx:id="txtTelefono" layoutX="54.0" layoutY="230.0" prefHeight="26.0" prefWidth="210.0" promptText="912345678" />
+      <Button fx:id="btnRegistrar" layoutX="51.0" layoutY="289.0" mnemonicParsing="false" text="Registrar" />
+      <Button fx:id="btnLimpiar" layoutX="146.0" layoutY="289.0" mnemonicParsing="false" text="Limpiar" />
+      <Label layoutX="54.0" layoutY="145.0" text="Nombre Completo" />
+      <Label layoutX="54.0" layoutY="213.0" text="TelÃ©fono" />
+      <Label fx:id="lblMensaje" layoutX="344.0" layoutY="284.0" prefHeight="34.0" prefWidth="210.0" wrapText="true" />
+      <Button fx:id="btnVerReservas" layoutX="233.0" layoutY="289.0" mnemonicParsing="false" text="Ver Reservas" />
+      <TableView fx:id="tblVisitantes" layoutX="281.0" layoutY="54.0" prefHeight="200.0" prefWidth="334.0">
+        <columns>
+          <TableColumn fx:id="colRut" prefWidth="104.20001220703125" text="RUT" />
+          <TableColumn fx:id="colNombreApellido" prefWidth="135.4000244140625" text="NOMBRE" />
+            <TableColumn fx:id="colTelefono" minWidth="0.0" prefWidth="95.79998779296875" text="TELEFONO" />
+        </columns>
+      </TableView>
+   </children>
+</AnchorPane>
+

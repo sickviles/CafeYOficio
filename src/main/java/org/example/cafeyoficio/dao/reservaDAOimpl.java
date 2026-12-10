@@ -208,7 +208,60 @@ public class reservaDAOimpl implements ReservaDao{
 
     @Override
     public void actualizar(ReservaServicio reserva) throws PersistenciaException {
+        //generar la consulta
+        String sql = "UPDATE reserva SET " +
+                "franja_horaria = ?,"+
+                "duracion_bloques = ?,"+
+                "cantidad_acompanantes = ?,"+
+                "estado = ?,"+
+                "sector  =?,"+
+                "incluye_degustacion = ?,"+
+                "cant_personas_degus = ?,"+
+                "tematica = ?,"+
+                "cantidad_kits_materiales = ?"+
+                "WHERE codigo_reserva = ?";
 
+        // abrir conexion
+        try (Connection conexion = ConexionBD.obtenerConexion();
+             PreparedStatement ps = conexion.prepareStatement(sql)){
+
+            // cargar datos comunes
+            ps.setString(1, reserva.getFranjaHoraria());
+            ps.setInt(2, reserva.getDuracionBloques());
+            ps.setInt(3, reserva.getCantidadAcompanantes());
+            ps.setString(4, reserva.getEstado().name());
+
+            // dependiendo el tippo
+
+            if (reserva instanceof MesaCafe mesaCafe){
+                ps.setString(5, mesaCafe.getSector());
+                ps.setBoolean(6, mesaCafe.isIncluyeDegustacion());
+                ps.setInt(7, mesaCafe.getCantidadPersonasDegustacion());
+
+                //NULOS
+                ps.setNull(8, Types.VARCHAR);
+                ps.setNull(9, Types.INTEGER);
+            } else if (reserva instanceof TallerCreativo tallerCreativo) {
+
+                // nulos
+                ps.setNull(5, Types.VARCHAR);
+                ps.setNull(6, Types.BOOLEAN);
+                ps.setNull(7, Types.INTEGER);
+
+                // los de la clase
+                ps.setString(8, tallerCreativo.getTematica());
+                ps.setInt(9, tallerCreativo.getCantidadKitsMateriales());
+
+            }
+            // CODIGO A RESERVA A MOD
+            ps.setString(10, reserva.getCodigoReserva());
+
+            // ejecutar
+            ps.executeUpdate();
+
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al obtener por actualizar reserva: " + e.getMessage());
+        }
     }
 
     private int obtener_tipo(ReservaServicio reserva){
