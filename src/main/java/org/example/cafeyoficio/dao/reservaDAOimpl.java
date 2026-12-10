@@ -2,10 +2,7 @@ package org.example.cafeyoficio.dao;
 
 import org.example.cafeyoficio.bbdd.PersistenciaException;
 import org.example.cafeyoficio.conexion.ConexionBD;
-import org.example.cafeyoficio.modelo.MesaCafe;
-import org.example.cafeyoficio.modelo.ReservaServicio;
-import org.example.cafeyoficio.modelo.TallerCreativo;
-import org.example.cafeyoficio.modelo.Visitante;
+import org.example.cafeyoficio.modelo.*;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -77,6 +74,14 @@ public class reservaDAOimpl implements ReservaDao{
                                 rs.getInt("cantidad_kits_materiales"),
                                 visitante);
 
+                        }
+                    // leer el estado guardado en la bd
+                    String estadoTexto = rs.getString("estado"); // se pide el texto a la bd donde esta la columna estado
+                    if (estadoTexto != null && !estadoTexto.isBlank()){
+                        reserva.setEstado(EstadoReserva.valueOf(estadoTexto));
+
+                        //valueOf(...) transforma un String
+                        // en el valor real del enum EstadoReserva.CONFIRMADA
                     }
                     listas.add(reserva);
                 }
@@ -261,6 +266,25 @@ public class reservaDAOimpl implements ReservaDao{
 
         }catch (SQLException e){
             throw new PersistenciaException("Error al obtener por actualizar reserva: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void eliminar(String codigoReserva) throws PersistenciaException {
+
+        // hacer la consulta
+        String sql = "DELETE FROM reserva WHERE codigo_reserva = ?";
+
+        // ABRIR CONEEXION
+        try(Connection conexion = ConexionBD.obtenerConexion();
+            PreparedStatement ps = conexion.prepareStatement(sql)) {
+
+            ps.setString(1, codigoReserva);
+
+            ps.executeUpdate();
+
+        }catch (SQLException e){
+            throw new PersistenciaException("Error al eliminar reserva: " + e.getMessage());
         }
     }
 

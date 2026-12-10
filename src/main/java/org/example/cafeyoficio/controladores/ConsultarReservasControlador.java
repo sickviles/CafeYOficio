@@ -11,14 +11,23 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
+import org.example.cafeyoficio.bbdd.PersistenciaException;
+import org.example.cafeyoficio.dao.ReservaDao;
+import org.example.cafeyoficio.dao.VisitanteDao;
+import org.example.cafeyoficio.dao.reservaDAOimpl;
+import org.example.cafeyoficio.dao.visitanteDAOimpl;
 import org.example.cafeyoficio.modelo.*;
 import javafx.scene.control.Alert;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 public class ConsultarReservasControlador {
+    // declarar los daos SIRVEN PARA LEER VISITANTE Y RESERVAS DESDE EL SQL
+    private ReservaDao daoReserva = new reservaDAOimpl();
+    private VisitanteDao daoVisitante = new visitanteDAOimpl();
 
     // para que no me erroge error formatearPesos
     private static final Locale LOCALE_CL = Locale.forLanguageTag("es-CL");
@@ -77,6 +86,36 @@ public class ConsultarReservasControlador {
         btnAvanzarEstado.setOnAction(evento -> avanzarEstado());
         btnEditar.setOnAction(evento -> editarReserva());
         btnEliminar.setOnAction(evento -> eliminarReserva());
+
+        cargarReservas();
+    }
+    // sirve para cargar las reservas desde el sql
+    private void cargarReservas() {
+
+        //para cuando la llame las cosas no se dupliquen
+        todasReservas.clear();
+
+        try {
+            // obtener vsisitante
+            List<Visitante> visitantes = daoVisitante.obtenerTodos();
+
+            // por cada visitante buscar en bd
+            for (Visitante visitante : visitantes) {
+                List<ReservaServicio> reservasDelVisitante =
+                        daoReserva.obtenerPorVisitante(visitante.getRut());
+
+                // asignar por completo y agregarla a la lista general
+                for (ReservaServicio reserva : reservasDelVisitante) {
+                    reserva.setVisitante(visitante);
+                    todasReservas.add(reserva);
+                }
+            }
+
+            // actualizar
+            filtrarTabla();
+        }catch (PersistenciaException e){
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al obtener todos los reservas: " + e.getMessage());
+        }
     }
     private void configurarColumnas() {
         // atributos de reserva servicio
@@ -188,8 +227,17 @@ public class ConsultarReservasControlador {
             return;
         }
 
-        // metodo investigado, sirve para refrescar la pantalla sin necesidad de cerrarla y muestra los datos en la tabla
-        tablaReservas.refresh();
+        // guardar el estado en la base de datos
+        try {
+            daoReserva.actualizar(seleccionada);
+
+            // metodo investigado, sirve para refrescar la pantalla sin necesidad de cerrarla y muestra los datos en la tabla
+            tablaReservas.refresh();
+        }catch (PersistenciaException e){
+            mostrarAlerta(Alert.AlertType.WARNING, "Error al actualizar esta reserva.");
+        }
+
+
 
     }
     @FXML
@@ -213,12 +261,25 @@ public class ConsultarReservasControlador {
 
         Optional<ButtonType> resultado = confirmacion.showAndWait();
 
+        // si canceló o cerro ventana no hacer nada
         if (resultado.isEmpty() || resultado.get() != ButtonType.OK) {
             return;
         }
 
-        todasReservas.remove(seleccionada);
-        filtrarTabla();
+        try {
+            // eliminar registro en la bd
+            daoReserva.eliminar(seleccionada.getCodigoReserva());
+
+            // lista
+            todasReservas.remove(seleccionada);
+
+            // refrescar tabla
+            filtrarTabla();
+        }catch (PersistenciaException e){
+            mostrarAlerta(Alert.AlertType.WARNING, "Error al eliminar esta reserva.");
+        }
+
+
     }
 
     public void editarReserva(){

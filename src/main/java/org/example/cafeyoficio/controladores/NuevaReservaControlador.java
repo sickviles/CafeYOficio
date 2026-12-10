@@ -224,6 +224,16 @@ public class NuevaReservaControlador {
                 reservaActualizada.validarCondiciones();
                 daoReserva.actualizar(reservaActualizada);
 
+                // avisar
+                Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                alert.setTitle("Reserva actualizada");
+                alert.setHeaderText("Reserva actualizada");
+                alert.setContentText("Reserva" + codigoActual + "actualizada");
+                alert.showAndWait();
+
+                limpiarFormulario();
+                return;
+
 
             }catch (IllegalArgumentException e){
                 mostrarMensaje(e.getMessage());
@@ -390,7 +400,11 @@ public class NuevaReservaControlador {
 
     // LIMPIAR FORMULARIO
     private void limpiarFormulario() {
-
+        // resetear modo edicion
+        reservaEnEdicion = null;
+        cmbVisitante.setDisable(false);
+        cmbTipoReserva.setDisable(false);
+        btnRegistrar.setText("Registrar");
         cmbVisitanteLimpiar();
 
         cmbTipoReserva.getSelectionModel().clearSelection();
