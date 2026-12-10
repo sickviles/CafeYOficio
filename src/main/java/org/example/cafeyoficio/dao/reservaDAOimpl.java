@@ -145,7 +145,7 @@ public class reservaDAOimpl implements ReservaDao{
 
             // ejecutar
             int filasAfectadas = ps.executeUpdate();
-            if (filasAfectadas > 0) {
+            if (filasAfectadas == 0) {
                 throw  new PersistenciaException("La reserva ha sido afectada");
             }
         }catch (SQLException e){
@@ -265,7 +265,7 @@ public class reservaDAOimpl implements ReservaDao{
 
             // ejecutar
             int filasAfectadas = ps.executeUpdate();
-            if (filasAfectadas > 0) {
+            if (filasAfectadas == 0) {
                 throw new PersistenciaException("No se encontro reserva para actualizar");
             }
 
@@ -287,7 +287,7 @@ public class reservaDAOimpl implements ReservaDao{
             ps.setString(1, codigoReserva);
 
             int filasAfectadas = ps.executeUpdate();
-            if (filasAfectadas > 0) {
+            if (filasAfectadas == 0) {
                 throw new PersistenciaException("No se encontro reserva para eliminar");
             }
 

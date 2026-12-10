@@ -21,7 +21,7 @@ public class ConexionBD {
     public static void cerrarConexion(Connection conexion) throws SQLException{
         if(conexion!=null){
             try{
-                if (conexion.isClosed()){
+                if (!conexion.isClosed()){
                     conexion.close();
                 }
             }catch(SQLException e){

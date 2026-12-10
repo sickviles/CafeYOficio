@@ -67,7 +67,7 @@ public class visitanteDAOimpl implements VisitanteDao {
 
             // insert a la bd
             int filasAfectadas = ps.executeUpdate();
-            if (filasAfectadas > 0) {
+            if (filasAfectadas == 0) {
                 throw new PersistenciaException("No se inserto el visitante");
             }
 
