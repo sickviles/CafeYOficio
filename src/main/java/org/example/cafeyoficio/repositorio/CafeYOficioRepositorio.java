@@ -36,6 +36,10 @@ public class CafeYOficioRepositorio {
 
     // reserva
 
+    public List<ReservaServicio> obtenerReservasPorVisitante(String rut) throws PersistenciaException {
+        return reservaDao.obtenerPorVisitante(rut);
+    }
+
     // sobrecarga: filtrar por si se necesita
     public List<ReservaServicio> obtenerReservasPorVisitante(String rut, EstadoReserva estado)throws PersistenciaException{
         List<ReservaServicio> todas = reservaDao.obtenerPorVisitante(rut);
