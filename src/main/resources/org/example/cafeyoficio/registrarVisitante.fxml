@@ -6,7 +6,7 @@
 
 <AnchorPane prefHeight="352.0" prefWidth="660.0" style="-fx-background-color: #203E5E;" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.RegistrarVisitanteControlador">
    <children>
-      <Label layoutX="18.0" layoutY="14.0" prefHeight="32.0" prefWidth="613.0" style="-fx-background-color: #EA662C; -fx-background-radius: 10;" text="     REGISTRAR VISITANTE" textFill="#efe3c4">
+      <Label layoutX="18.0" layoutY="14.0" prefHeight="32.0" prefWidth="613.0" style="-fx-background-color: #EA662C; -fx-background-radius: 10;" text="     Registrar Visitante" textFill="#efe3c4">
          <font>
             <Font name="Segoe UI Semibold" size="22.0" />
          </font></Label>

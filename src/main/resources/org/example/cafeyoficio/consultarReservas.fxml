@@ -5,33 +5,27 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<VBox spacing="15.0" style="-fx-background-color: #42302D;" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.ConsultarReservasControlador">
+<VBox spacing="15.0" style="-fx-background-color: #203E5E;" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.cafeyoficio.controladores.ConsultarReservasControlador">
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
 
     <!-- Encabezado -->
     <HBox alignment="CENTER_LEFT" spacing="10.0">
-        <Label text="Consulta y Gestión de Reservas - Café y Oficio" textFill="WHITE">
+        <Label prefHeight="32.0" prefWidth="736.0" style="-fx-background-color: #EA662C; -fx-background-radius: 10;" text="        Consulta y Gestión de Reservas - Café y Oficio" textFill="#efe3c4">
             <font>
-                <Font name="System Bold" size="20.0" />
+                <Font name="Segoe UI Semibold Italic" size="22.0" />
             </font>
         </Label>
         <Region HBox.hgrow="ALWAYS" />
-        <Button fx:id="btnVolver"  text="Volver al Menú" />
-    </HBox>
-
-    <!-- Barra de Filtros en Tiempo Real (RF3 + Variante I3) -->
-    <HBox alignment="CENTER_LEFT" spacing="15.0">
-        <Label text="Buscar (Código o RUT):" textFill="WHITE" />
-        <TextField fx:id="txtBuscar" prefWidth="220.0" promptText="Ej: TC-0001 o 12345678-9" />
-
-        <Label text="Filtrar por Tipo:" textFill="WHITE" />
-        <ComboBox fx:id="cmbFiltroTipo" prefWidth="180.0" />
+        <Button fx:id="btnVolver" style="-fx-background-color: #B3C5C5 #B3C5C5;" text="Volver al Menú" textFill="#203e5e">
+         <font>
+            <Font name="Segoe UI Historic" size="15.0" />
+         </font></Button>
     </HBox>
 
     <!-- Tabla de Reservas (RF2) -->
-    <TableView fx:id="tablaReservas" VBox.vgrow="ALWAYS">
+    <TableView fx:id="tablaReservas" style="-fx-background-color: #EFE3C4;" VBox.vgrow="ALWAYS">
         <columns>
             <TableColumn fx:id="colCodigo" prefWidth="100.0" text="Código" />
             <TableColumn fx:id="colTipo" prefWidth="140.0" text="Tipo Servicio" />
@@ -43,17 +37,47 @@
         </columns>
     </TableView>
 
+    <!-- Barra de Filtros en Tiempo Real (RF3 + Variante I3) -->
+    <HBox alignment="CENTER_LEFT" spacing="15.0">
+        <Label text="Buscar (Código o RUT):" textFill="#efe3c4">
+         <font>
+            <Font name="Segoe UI Semibold" size="14.0" />
+         </font></Label>
+        <TextField fx:id="txtBuscar" prefWidth="220.0" promptText="Ej: TC-0001 o 12345678-9" style="-fx-background-color: #EFE3C4;" />
+
+        <Label text="Filtrar por Tipo:" textFill="#efe3c4">
+         <font>
+            <Font name="Segoe UI Semibold" size="14.0" />
+         </font></Label>
+        <ComboBox fx:id="cmbFiltroTipo" prefWidth="180.0" style="-fx-background-color: #EFE3C4;" />
+    </HBox>
+
     <!-- Barra Inferior: Indicadores Permanentes (I4) y Botones de Acción (RF4, RF5, C6) -->
     <HBox alignment="CENTER_LEFT" spacing="15.0">
-        <VBox spacing="3.0">
-            <Label fx:id="lblCantidad" style="-fx-font-weight: bold;" text="Reservas mostradas: 0" />
-            <Label fx:id="lblTotalCosto" style="-fx-font-weight: bold;" text="Total estimado: $0" />
+        <VBox prefHeight="38.0" prefWidth="224.0" spacing="3.0" style="-fx-background-color: #B3C5C5 #B3C5C5; -fx-border-radius: 10; -fx-background-radius: 10;">
+            <Label fx:id="lblCantidad" style="-fx-font-weight: bold;" text="  Reservas mostradas: 0" textFill="#203e5e">
+            <font>
+               <Font name="Segoe UI Symbol" size="15.0" />
+            </font></Label>
+            <Label fx:id="lblTotalCosto" style="-fx-font-weight: bold;" text="  Total estimado: $0" textFill="#203e5e">
+            <font>
+               <Font name="Segoe UI Historic" size="15.0" />
+            </font></Label>
         </VBox>
 
-        <Region HBox.hgrow="ALWAYS" />
+        <Region prefHeight="38.0" prefWidth="354.0" HBox.hgrow="ALWAYS" />
 
-        <Button fx:id="btnAvanzarEstado"  text="Avanzar Estado" />
-        <Button fx:id="btnEditar" text="Editar Seleccionada" />
-        <Button fx:id="btnEliminar" text="Eliminar" />
+        <Button fx:id="btnAvanzarEstado" style="-fx-background-color: #EFE3C4;" text="Avanzar Estado" textFill="#26422a">
+         <font>
+            <Font name="Segoe UI" size="14.0" />
+         </font></Button>
+        <Button fx:id="btnEditar" style="-fx-background-color: #EA662C;" text="Editar Seleccionada" textFill="#efe3c4">
+         <font>
+            <Font name="Segoe UI" size="14.0" />
+         </font></Button>
+        <Button fx:id="btnEliminar" style="-fx-background-color: #B3C5C5 #B3C5C5;" text="Eliminar" textFill="#203e5e">
+         <font>
+            <Font name="Segoe UI" size="14.0" />
+         </font></Button>
     </HBox>
 </VBox>

@@ -203,8 +203,8 @@ public class ConsultarReservasControlador {
         }
 
         tablaReservas.setItems(listaFiltrada);
-        lblCantidad.setText("Reservas mostradas: " + listaFiltrada.size());
-        lblTotalCosto.setText("Total estimado: " + formatearPesos(totalCosto));
+        lblCantidad.setText("   Reservas mostradas: " + listaFiltrada.size());
+        lblTotalCosto.setText("   Total estimado: " + formatearPesos(totalCosto));
     }
 
     @FXML
