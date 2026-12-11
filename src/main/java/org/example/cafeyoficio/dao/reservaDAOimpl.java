@@ -217,15 +217,15 @@ public class reservaDAOimpl implements ReservaDao{
     public void actualizar(ReservaServicio reserva) throws PersistenciaException {
         //generar la consulta
         String sql = "UPDATE reserva SET " +
-                "franja_horaria = ?,"+
-                "duracion_bloques = ?,"+
-                "cantidad_acompanantes = ?,"+
-                "estado = ?,"+
-                "sector  =?,"+
-                "incluye_degustacion = ?,"+
-                "cant_personas_degus = ?,"+
-                "tematica = ?,"+
-                "cantidad_kits_materiales = ?"+
+                "franja_horaria = ?, " +
+                "duracion_bloques = ?, " +
+                "cantidad_acompanantes = ?, " +
+                "estado = ?, " +
+                "sector = ?, " +
+                "incluye_degustacion = ?, " +
+                "cant_personas_degus = ?, " +
+                "tematica = ?, " +
+                "cantidad_kits_materiales = ? " +
                 "WHERE codigo_reserva = ?";
 
         // abrir conexion

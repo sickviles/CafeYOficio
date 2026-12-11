@@ -235,7 +235,8 @@ public class ConsultarReservasControlador {
             // metodo investigado, sirve para refrescar la pantalla sin necesidad de cerrarla y muestra los datos en la tabla
             tablaReservas.refresh();
         }catch (PersistenciaException e){
-            mostrarAlerta(Alert.AlertType.WARNING, "Error al actualizar esta reserva.");
+            mostrarAlerta(Alert.AlertType.WARNING, "Error al actualizar esta reserva." );
+            System.out.println(e.getMessage());
         }
 
 
@@ -278,6 +279,7 @@ public class ConsultarReservasControlador {
             filtrarTabla();
         }catch (PersistenciaException e){
             mostrarAlerta(Alert.AlertType.WARNING, "Error al eliminar esta reserva.");
+            System.out.println(e.getMessage());
         }
 
 

@@ -30,10 +30,7 @@ public class NuevaReservaControlador {
     private ComboBox<Visitante> cmbVisitante;
 
     @FXML
-    private Spinner<Integer> spnBloquesDuracion,
-            spnCantAcompanantes,
-            spnCantDegustacion,
-            spnCantMateriales;
+    private Spinner<Integer> spnBloquesDuracion, spnCantAcompanantes, spnCantDegustacion, spnCantMateriales;
 
     @FXML
     private CheckBox chkIncluyeDegustacion;
